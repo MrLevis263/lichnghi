@@ -1,0 +1,2600 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#4338ca">
+    <title>BPVN - LTB - ĐAI | Quản Lý Kế Hoạch Nghỉ Phép & Chấm Công</title>
+    <!-- ExcelJS Styled Excel Export -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <!-- SheetJS Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase Compat SDK for Live Cloud Sync -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .safe-top {
+            padding-top: env(safe-area-inset-top);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .table-scroll-ios {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+        }
+        /* Sticky left columns for Overview table on iPhone / mobile / desktop */
+        .sticky-col-name {
+            position: sticky;
+            left: 0;
+            z-index: 15;
+            box-shadow: 2px 0 5px -2px rgba(15, 23, 42, 0.18);
+        }
+        thead .sticky-col-name {
+            z-index: 25;
+        }
+        tfoot .sticky-col-name {
+            z-index: 20;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- HEADER / NAVIGATION BAR -->
+    <header class="bg-indigo-700 text-white shadow-md sticky top-0 z-30 safe-top">
+        <div class="max-w-[100rem] mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-14 sm:h-16">
+                <!-- Brand Logo -->
+                <div class="flex items-center space-x-2.5 min-w-0">
+                    <div class="p-2 bg-indigo-600 rounded-lg flex items-center justify-center shadow-inner shrink-0">
+                        <i class="fa-solid fa-calendar-check text-base sm:text-xl text-amber-300"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center space-x-2">
+                            <h1 class="font-bold text-sm sm:text-lg leading-tight tracking-wide truncate">BPVN - LTB - ĐAI</h1>
+                            <span id="cloudSyncPill" class="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40 shrink-0" title="Trạng thái đồng bộ Cloud Firebase">
+                                <span id="cloudSyncDot" class="w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse"></span>
+                                <span id="cloudSyncText">Cloud Live</span>
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-indigo-200 truncate">Quản Lý Lịch Nghỉ & Chấm Công • MADE BY MR LEVI'S</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs & Admin Controls -->
+                <div class="hidden md:flex items-center space-x-3">
+                    <nav class="flex space-x-1" id="desktopNav">
+                        <button onclick="switchTab('tab-overview')" id="nav-tab-overview" class="tab-btn px-3 py-2 rounded-lg font-medium text-xs lg:text-sm transition flex items-center space-x-2 bg-indigo-800 text-white">
+                            <i class="fa-solid fa-table-cells"></i>
+                            <span>Tổng Quan</span>
+                        </button>
+                        <button onclick="switchTab('tab-employees')" id="nav-tab-employees" class="admin-only-tab hidden tab-btn px-3 py-2 rounded-lg font-medium text-xs lg:text-sm transition flex items-center space-x-2 text-indigo-100 hover:bg-indigo-600 hover:text-white">
+                            <i class="fa-solid fa-users"></i>
+                            <span>Nhân Viên</span>
+                        </button>
+                        <button onclick="switchTab('tab-schedule')" id="nav-tab-schedule" class="tab-btn px-3 py-2 rounded-lg font-medium text-xs lg:text-sm transition flex items-center space-x-2 text-indigo-100 hover:bg-indigo-600 hover:text-white">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <span>Lịch Nghỉ</span>
+                        </button>
+                        <button onclick="switchTab('tab-attendance')" id="nav-tab-attendance" class="tab-btn px-3 py-2 rounded-lg font-medium text-xs lg:text-sm transition flex items-center space-x-2 text-indigo-100 hover:bg-indigo-600 hover:text-white">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span>Chấm Công</span>
+                        </button>
+                    </nav>
+
+                    <!-- Export/Import & Auth Status Controls -->
+                    <div class="flex items-center space-x-2 border-l border-indigo-500 pl-3">
+                        <button onclick="pushAllToCloud(true)" title="Đẩy dữ liệu hiện tại lên Cloud Firebase ngay" class="px-2.5 py-1.5 bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Đẩy Cloud</span>
+                        </button>
+                        <button onclick="checkAdminAction(() => exportJSONData())" title="Xuất dữ liệu ra file JSON" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span>JSON</span>
+                        </button>
+                        <button onclick="exportExcelData()" title="Xuất ma trận lịch nghỉ ra file Excel (.xlsx)" class="px-2.5 py-1.5 bg-teal-500 hover:bg-teal-400 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Excel</span>
+                        </button>
+                        <button onclick="checkAdminAction(() => triggerImportJSON())" title="Nhập dữ liệu từ file JSON" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-400 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>Nhập</span>
+                        </button>
+                        <input type="file" id="jsonFileInput" accept=".json" onchange="importJSONData(event)" class="hidden">
+
+                        <!-- Auth Badge -->
+                        <div id="authStatusBadge" class="ml-1">
+                            <button onclick="toggleAuthModal()" class="px-3 py-1.5 bg-indigo-900 hover:bg-indigo-950 text-indigo-200 text-xs font-semibold rounded-lg border border-indigo-500/50 flex items-center space-x-1.5 transition">
+                                <i class="fa-solid fa-lock text-amber-300"></i>
+                                <span id="authBadgeText">Khóa Quyền</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <div class="md:hidden flex items-center space-x-1.5 shrink-0">
+                    <button onclick="pushAllToCloud(true)" title="Đồng bộ Cloud" class="p-2 bg-sky-500 hover:bg-sky-400 text-white text-xs rounded-lg shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </button>
+                    <button onclick="toggleAuthModal()" class="px-2.5 py-1.5 bg-indigo-900 text-indigo-200 text-xs rounded-lg border border-indigo-500 flex items-center space-x-1">
+                        <i class="fa-solid fa-lock text-amber-300" id="mobileLockIcon"></i>
+                        <span id="mobileLockText">Khóa</span>
+                    </button>
+                    <button onclick="toggleMobileNav()" class="p-2 rounded-lg hover:bg-indigo-600 focus:outline-none">
+                        <i class="fa-solid fa-bars text-base"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Menu -->
+        <div id="mobileNav" class="hidden md:hidden border-t border-indigo-600 bg-indigo-700 px-3 pt-2 pb-3 space-y-1">
+            <button onclick="switchTab('tab-overview')" id="mnav-tab-overview" class="w-full text-left px-3 py-2.5 rounded-lg font-medium text-sm flex items-center space-x-3 bg-indigo-800 text-white">
+                <i class="fa-solid fa-table-cells w-5"></i>
+                <span>Tổng Quan</span>
+            </button>
+            <button onclick="switchTab('tab-employees')" id="mnav-tab-employees" class="admin-only-tab hidden w-full text-left px-3 py-2.5 rounded-lg font-medium text-sm flex items-center space-x-3 text-indigo-100 hover:bg-indigo-600">
+                <i class="fa-solid fa-users w-5"></i>
+                <span>Thông Tin Nhân Viên</span>
+            </button>
+            <button onclick="switchTab('tab-schedule')" id="mnav-tab-schedule" class="w-full text-left px-3 py-2.5 rounded-lg font-medium text-sm flex items-center space-x-3 text-indigo-100 hover:bg-indigo-600">
+                <i class="fa-solid fa-calendar-days w-5"></i>
+                <span>Lập Kế Hoạch Cá Nhân</span>
+            </button>
+            <button onclick="switchTab('tab-attendance')" id="mnav-tab-attendance" class="w-full text-left px-3 py-2.5 rounded-lg font-medium text-sm flex items-center space-x-3 text-indigo-100 hover:bg-indigo-600">
+                <i class="fa-solid fa-clock-rotate-left w-5"></i>
+                <span>Chấm Công</span>
+            </button>
+
+            <!-- Mobile Export / Import Controls -->
+            <div class="pt-2 border-t border-indigo-600 grid grid-cols-3 gap-2">
+                <button onclick="exportExcelData()" class="py-2 bg-teal-500 text-white text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Excel</span>
+                </button>
+                <button onclick="checkAdminAction(() => exportJSONData())" class="py-2 bg-emerald-600 text-white text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-file-export"></i>
+                    <span>JSON</span>
+                </button>
+                <button onclick="checkAdminAction(() => triggerImportJSON())" class="py-2 bg-amber-500 text-white text-xs font-semibold rounded-lg flex items-center justify-center space-x-1.5">
+                    <i class="fa-solid fa-file-import"></i>
+                    <span>Nhập</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-[100rem] w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-4 sm:py-6">
+        <!-- TAB 1: TỔNG QUAN (NGHỈ & CHẤM CÔNG) -->
+        <section id="tab-overview" class="tab-content space-y-4">
+            <div class="bg-white p-3.5 sm:p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Tổng Quan</h2>
+                        <p class="text-slate-500 text-xs sm:text-sm">Đồng bộ trực tiếp Cloud Firebase • Kéo ngang bảng trên iPhone vẫn giữ cố định Họ và Tên</p>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] font-medium">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-900 border border-indigo-300 font-bold">
+                            <span class="w-2 h-2 rounded-full bg-indigo-600 mr-1.5"></span> Hôm nay
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 border border-sky-300 font-semibold">
+                            N (07-19h)
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-950 border border-indigo-300 font-semibold">
+                            Đ (19-07h)
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 font-semibold">
+                            Lễ / T7
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-500 text-white font-bold text-[10px]">
+                            Nghỉ
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 border border-slate-200">
+                            <span class="mr-1 font-bold">—</span> Chưa chấm
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Always-Visible Today Live Status Banner -->
+                <div id="todayOverviewBanner" class="p-3 sm:p-3.5 rounded-xl bg-gradient-to-r from-indigo-50 via-sky-50 to-slate-50 border border-indigo-200 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+                    <!-- Populated dynamically by renderTodayOverviewBanner() -->
+                </div>
+
+                <!-- Filters -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Tìm Kiếm</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="overviewSearch" oninput="renderOverviewTab()" placeholder="Mã hoặc Họ tên NV..." class="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Phòng Ban</label>
+                        <select id="overviewDept" onchange="renderOverviewTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="">Tất cả phòng ban</option>
+                            <option value="LTB - Đai">LTB - Đai</option>
+                            <option value="Sản Xuất">Sản Xuất</option>
+                            <option value="Kỹ Thuật">Kỹ Thuật</option>
+                            <option value="Hành Chính - Nhân Sự">Hành Chính - Nhân Sự</option>
+                            <option value="Kinh Doanh">Kinh Doanh</option>
+                            <option value="Kế Toán">Kế Toán</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Ca Làm Việc</label>
+                        <select id="overviewShift" onchange="renderOverviewTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="">Tất cả ca</option>
+                            <option value="Ca A">Ca A</option>
+                            <option value="Ca B">Ca B</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Tháng</label>
+                        <select id="overviewMonth" onchange="renderOverviewTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <!-- JS Generated Options -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Năm</label>
+                        <select id="overviewYear" onchange="renderOverviewTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matrix Table Container -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden w-full">
+                <div class="w-full overflow-x-auto table-scroll-ios">
+                    <table class="w-full min-w-[920px] border-collapse text-[10px] sm:text-xs text-center">
+                        <thead id="overviewHead" class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
+                            <!-- Populated dynamically -->
+                        </thead>
+                        <tbody id="overviewBody" class="divide-y divide-slate-200">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                        <tfoot id="overviewFoot" class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-700">
+                            <!-- Summary row -->
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div id="overviewEmpty" class="hidden p-12 text-center text-slate-500">
+                    <i class="fa-solid fa-users-slash text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-medium text-base">Không tìm thấy nhân viên phù hợp với bộ lọc.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: THÔNG TIN NHÂN VIÊN (CHỈ HIỆN KHI ĐÃ MỞ QUYỀN ADMIN) -->
+        <section id="tab-employees" class="tab-content admin-only-section hidden space-y-4 sm:space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-900">Danh Sách Nhân Viên</h2>
+                    <p class="text-slate-500 text-xs sm:text-sm">Quản lý danh sách nhân sự, chức vụ, ca làm việc và phòng ban trong hệ thống BPVN - LTB - ĐAI</p>
+                </div>
+                <button onclick="checkAdminAction(() => openEmpModal())" class="inline-flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-lg font-medium transition shadow-sm text-sm">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Thêm Nhân Viên Mới</span>
+                </button>
+            </div>
+
+            <!-- Search and Filter -->
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div class="relative md:col-span-2">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-sm"></i>
+                    <input type="text" id="empSearch" oninput="renderEmpTable()" placeholder="Tìm kiếm theo Mã NV, Họ và tên hoặc Chức vụ..." class="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+                <div>
+                    <select id="empShiftFilter" onchange="renderEmpTable()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        <option value="">Tất cả ca</option>
+                        <option value="Ca A">Ca A</option>
+                        <option value="Ca B">Ca B</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="empDeptFilter" onchange="renderEmpTable()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        <option value="">Tất cả phòng ban</option>
+                        <option value="LTB - Đai">LTB - Đai</option>
+                        <option value="Sản Xuất">Sản Xuất</option>
+                        <option value="Kỹ Thuật">Kỹ Thuật</option>
+                        <option value="Hành Chính - Nhân Sự">Hành Chính - Nhân Sự</option>
+                        <option value="Kinh Doanh">Kinh Doanh</option>
+                        <option value="Kế Toán">Kế Toán</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Employee Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto table-scroll-ios">
+                    <table class="w-full min-w-[680px] text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase text-slate-500">
+                                <th class="py-3.5 px-4">Mã NV</th>
+                                <th class="py-3.5 px-4">Phòng Ban</th>
+                                <th class="py-3.5 px-4">Họ và Tên</th>
+                                <th class="py-3.5 px-4">Ca Làm Việc</th>
+                                <th class="py-3.5 px-4">Chức Vụ</th>
+                                <th class="py-3.5 px-4">Ngày Vào Làm</th>
+                                <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="empTableBody" class="divide-y divide-slate-200 text-sm">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empEmpty" class="hidden p-8 text-center text-slate-500">
+                    <p class="font-medium">Không tìm thấy dữ liệu nhân viên nào.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: LẬP KẾ HOẠCH CÁ NHÂN -->
+        <section id="tab-schedule" class="tab-content hidden space-y-4 sm:space-y-6">
+            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900">Xếp Lịch Nghỉ Nhân Viên</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Chọn Nhân Viên *</label>
+                        <select id="schedEmpSelect" onchange="loadSingleSchedule()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <!-- Dynamic options -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Chọn Tháng *</label>
+                        <select id="schedMonthSelect" onchange="loadSingleSchedule()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <!-- JS Generated -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Chọn Năm *</label>
+                        <select id="schedYearSelect" onchange="loadSingleSchedule()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rule Validation Alert Banner -->
+            <div id="ruleValidationBox" class="p-4 rounded-xl border transition-all">
+                <!-- Dynamic Rule Status Box -->
+            </div>
+
+            <!-- Calendar Grid & Action Buttons -->
+            <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900" id="calendarTitle">Lịch Nghỉ Tháng</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Nhấp vào từng ngày để đổi trạng thái: <span class="font-semibold text-emerald-600">Làm việc</span> hoặc <span class="font-semibold text-rose-600">Nghỉ phép (Nghỉ)</span></p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <button onclick="checkAdminAction(() => autoSuggestValidSchedule())" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i>
+                            <span>Gợi Ý Lịch Hợp Lệ</span>
+                        </button>
+                        <button onclick="checkAdminAction(() => saveSchedule())" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg shadow-sm transition flex items-center space-x-1.5">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            <span>Lưu Lịch Nghỉ</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Days Calendar Grid -->
+                <div id="calendarGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 sm:gap-3">
+                    <!-- Dynamic Day Cards -->
+                </div>
+
+                <!-- Schedule Summary Stats -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 pt-4 border-t border-slate-100 text-center">
+                    <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+                        <span class="block text-xs font-medium text-slate-500">Tổng Số Ngày trong Tháng</span>
+                        <span id="statTotal" class="text-xl font-bold text-slate-800">0</span>
+                    </div>
+                    <div class="p-3 bg-emerald-50 rounded-lg border border-emerald-200">
+                        <span class="block text-xs font-medium text-emerald-700">Số Ngày Làm Việc</span>
+                        <span id="statWork" class="text-xl font-bold text-emerald-800">0</span>
+                    </div>
+                    <div class="p-3 bg-rose-50 rounded-lg border border-rose-200">
+                        <span class="block text-xs font-medium text-rose-700">Số Ngày Nghỉ Phép (Nghỉ)</span>
+                        <span id="statLeave" class="text-xl font-bold text-rose-800">0</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: CHẤM CÔNG -->
+        <section id="tab-attendance" class="tab-content hidden space-y-4">
+            <div class="bg-white p-3.5 sm:p-5 rounded-xl shadow-sm border border-slate-200 space-y-4">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-bold text-slate-900">Chấm Công Ca Ngày (07:00 - 19:00) & Ca Đêm (19:00 - 07:00)</h2>
+                        <p class="text-slate-500 text-xs sm:text-sm">Chấm công theo Giờ Đến & Giờ Về, quản lý công thường, công đêm (+30%), tăng ca & ngày Lễ/Tết đồng bộ Cloud</p>
+                    </div>
+
+                    <!-- Legend -->
+                    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs font-medium">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-sky-600 text-white font-bold text-[10px]">
+                            N (07-19h)
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-indigo-900 text-white font-bold text-[10px]">
+                            Đ (19-07h)
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-500 text-white font-bold text-[10px]">
+                            Nghỉ
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-500 text-white font-bold text-[10px]">
+                            Lễ (300%)
+                        </span>
+                        <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold text-[10px]">
+                            — (Chưa chấm)
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2.5 sm:gap-3 pt-3 border-t border-slate-100">
+                    <div class="col-span-2 sm:col-span-1">
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Tìm Kiếm</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+                            <input type="text" id="attSearch" oninput="renderAttendanceTab()" placeholder="Mã hoặc Họ tên NV..." class="w-full pl-8 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Phòng Ban</label>
+                        <select id="attDept" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="">Tất cả phòng ban</option>
+                            <option value="LTB - Đai">LTB - Đai</option>
+                            <option value="Sản Xuất">Sản Xuất</option>
+                            <option value="Kỹ Thuật">Kỹ Thuật</option>
+                            <option value="Hành Chính - Nhân Sự">Hành Chính - Nhân Sự</option>
+                            <option value="Kinh Doanh">Kinh Doanh</option>
+                            <option value="Kế Toán">Kế Toán</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Ca Làm Việc</label>
+                        <select id="attShift" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="">Tất cả ca</option>
+                            <option value="Ca A">Ca A</option>
+                            <option value="Ca B">Ca B</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Tháng</label>
+                        <select id="attMonth" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <!-- JS Generated -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Năm</label>
+                        <select id="attYear" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                            <option value="2025">2025</option>
+                            <option value="2026" selected>2026</option>
+                            <option value="2027">2027</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Giờ / Ca Chuẩn</label>
+                        <input type="number" id="attBaseHoursPerShift" value="8" min="1" max="12" step="0.5" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-slate-800">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold uppercase text-slate-500 mb-1">Giờ Tăng Ca / Ca</label>
+                        <input type="number" id="attOvertimePerShift" value="4" min="0" max="12" step="0.5" onchange="renderAttendanceTab()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm focus:ring-2 focus:ring-indigo-500 outline-none font-semibold text-indigo-700">
+                    </div>
+                </div>
+
+                <!-- Clear Hour Breakdown Summary Cards -->
+                <div id="attHourBreakdownCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-2">
+                    <!-- Populated dynamically by renderAttendanceTab() -->
+                </div>
+
+                <!-- Batch Action Toolbar: Giờ Đến & Giờ Về + Ca + Ngày Lễ -->
+                <div class="flex flex-col gap-3 pt-3 border-t border-slate-100 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-bold text-slate-700 mr-1">
+                            <i class="fa-solid fa-check-double text-indigo-600 mr-1"></i>Chấm hàng loạt (<span id="attSelectedCount" class="text-indigo-700">0</span> NV):
+                        </span>
+                        <div class="flex items-center space-x-1">
+                            <label class="text-xs font-semibold text-slate-600">Ngày:</label>
+                            <select id="attBatchDay" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-semibold bg-white outline-none">
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+
+                        <!-- Giờ Đến & Giờ Về Controls -->
+                        <div class="flex flex-wrap items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 shadow-2xs">
+                            <span class="text-xs font-bold text-indigo-800">
+                                <i class="fa-solid fa-clock mr-1"></i>Giờ Đến:
+                            </span>
+                            <input type="time" id="attClockIn" value="07:00" onchange="onClockTimeChange()" class="border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span class="text-xs font-bold text-indigo-800">
+                                Giờ Về:
+                            </span>
+                            <input type="time" id="attClockOut" value="19:00" onchange="onClockTimeChange()" class="border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold text-slate-800 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <span id="attCalcDurationBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                12.0h (Ca Ngày)
+                            </span>
+                            <button onclick="checkAdminAction(() => applyTimeAttendance())" class="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-md shadow-sm transition flex items-center space-x-1">
+                                <i class="fa-solid fa-right-to-bracket"></i>
+                                <span>Lưu Giờ Đến / Về</span>
+                            </button>
+                            <button onclick="setPresetTimes('07:00', '19:00')" title="Mẫu ca ngày 07:00 - 19:00" class="px-2 py-0.5 bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold rounded transition">
+                                07-19h
+                            </button>
+                            <button onclick="setPresetTimes('19:00', '07:00')" title="Mẫu ca đêm 19:00 - 07:00" class="px-2 py-0.5 bg-indigo-100 hover:bg-indigo-200 text-indigo-950 text-[11px] font-bold rounded transition">
+                                19-07h
+                            </button>
+                        </div>
+
+                        <button onclick="checkAdminAction(() => applyBatchAttendance('DAY'))" class="px-2.5 py-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            Ca Ngày (07-19h)
+                        </button>
+                        <button onclick="checkAdminAction(() => applyBatchAttendance('NIGHT'))" class="px-2.5 py-1.5 bg-indigo-900 hover:bg-indigo-950 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            Ca Đêm (19-07h)
+                        </button>
+                        <button onclick="checkAdminAction(() => applyBatchAttendance('OFF'))" class="px-2.5 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            Nghỉ
+                        </button>
+                        <button onclick="checkAdminAction(() => applyBatchAttendance('HOLIDAY'))" class="px-2.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            Lễ / Tết
+                        </button>
+                        <button onclick="checkAdminAction(() => clearAttendanceForBatchDay())" class="px-2.5 py-1.5 bg-slate-600 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg shadow-sm transition" title="Xóa chấm công ngày đã chọn">
+                            <i class="fa-solid fa-eraser mr-1"></i>Xóa Công Ngày
+                        </button>
+                        <button onclick="checkAdminAction(() => syncLeaveToAttendance())" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg shadow-sm transition" title="Đồng bộ ngày Nghỉ từ Lịch Nghỉ đã lưu">
+                            <i class="fa-solid fa-rotate mr-1"></i>Đồng Bộ Nghỉ
+                        </button>
+                    </div>
+
+                    <!-- Holiday Management Controls -->
+                    <div class="flex flex-wrap items-center gap-2 border-t pt-2 border-slate-200">
+                        <span class="text-xs font-bold text-amber-800">
+                            <i class="fa-solid fa-calendar-star text-amber-600 mr-1"></i>Ngày Lễ:
+                        </span>
+                        <select id="attHolidayDaySelect" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-semibold bg-white outline-none">
+                            <!-- Populated dynamically -->
+                        </select>
+                        <input type="text" id="attHolidayNameInput" placeholder="Tên ngày lễ..." class="border border-amber-300 rounded-lg px-2.5 py-1 text-xs bg-white outline-none w-36 sm:w-44">
+                        <button onclick="checkAdminAction(() => addHolidayDate())" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1"></i>Thêm Lễ
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Active Holidays List for Current Month/Year -->
+                <div id="attHolidaysBar" class="flex flex-wrap items-center gap-2 text-xs">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Attendance Matrix Table -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden w-full">
+                <div class="w-full overflow-x-auto table-scroll-ios">
+                    <table class="w-full min-w-[860px] border-collapse text-[10px] sm:text-xs text-center">
+                        <thead id="attHead" class="bg-slate-100 border-b border-slate-200 text-slate-700 font-semibold">
+                            <!-- Populated dynamically -->
+                        </thead>
+                        <tbody id="attBody" class="divide-y divide-slate-200">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                        <tfoot id="attFoot" class="bg-slate-50 border-t-2 border-slate-300 font-semibold text-slate-700">
+                            <!-- Populated dynamically -->
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div id="attEmpty" class="hidden p-12 text-center text-slate-500">
+                    <i class="fa-solid fa-user-clock text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-medium text-base">Không tìm thấy nhân viên phù hợp với bộ lọc chấm công.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="authModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 relative">
+            <button onclick="toggleAuthModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <div class="text-center mb-5">
+                <div class="w-12 h-12 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center mx-auto mb-3 text-xl">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-900">Đăng Nhập Quản Trị</h3>
+                <p class="text-xs text-slate-500 mt-1">Nhập mật khẩu để mở quyền chỉnh sửa, xem tab Nhân Viên & nhập xuất JSON</p>
+            </div>
+
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Mật Khẩu Quản Trị</label>
+                    <input type="password" id="adminPasswordInput" required placeholder="Nhập mật khẩu..." class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div class="flex space-x-2 pt-2">
+                    <button type="button" onclick="toggleAuthModal()" class="w-1/2 px-4 py-2 border border-slate-300 text-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50">Hủy</button>
+                    <button type="submit" class="w-1/2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm">Xác Thực</button>
+                </div>
+            </form>
+
+            <div id="logoutSection" class="hidden mt-4 pt-4 border-t border-slate-100 text-center">
+                <button onclick="handleAdminLogout()" class="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center justify-center mx-auto space-x-1.5">
+                    <i class="fa-solid fa-lock"></i>
+                    <span>Khóa Lại (Đăng Xuất)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EMPLOYEE MODAL (ADD / EDIT) -->
+    <div id="empModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 relative">
+            <button onclick="closeEmpModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+
+            <h3 id="modalTitle" class="text-lg font-bold text-slate-900 mb-4">Thêm Nhân Viên Mới</h3>
+
+            <form id="empForm" onsubmit="handleEmpFormSubmit(event)" class="space-y-4">
+                <input type="hidden" id="modalEmpId">
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Mã Nhân Viên *</label>
+                    <input type="text" id="modalEmpCode" required placeholder="VD: NV001" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Phòng Ban *</label>
+                    <select id="modalEmpDept" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        <option value="LTB - Đai">LTB - Đai</option>
+                        <option value="Sản Xuất">Sản Xuất</option>
+                        <option value="Kỹ Thuật">Kỹ Thuật</option>
+                        <option value="Hành Chính - Nhân Sự">Hành Chính - Nhân Sự</option>
+                        <option value="Kinh Doanh">Kinh Doanh</option>
+                        <option value="Kế Toán">Kế Toán</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Họ Và Tên *</label>
+                    <input type="text" id="modalEmpName" required placeholder="VD: Nguyễn Văn A" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Ca Làm Việc *</label>
+                    <select id="modalEmpShift" required class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none bg-white">
+                        <option value="Ca A">Ca A</option>
+                        <option value="Ca B">Ca B</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Chức Vụ *</label>
+                    <input type="text" id="modalEmpPos" required placeholder="VD: Kỹ sư / Chuyên viên" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Ngày Vào Làm</label>
+                    <input type="date" id="modalEmpJoin" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                </div>
+
+                <div class="flex justify-end space-x-3 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeEmpModal()" class="px-4 py-2 border border-slate-300 text-slate-600 rounded-lg text-sm font-medium hover:bg-slate-50">Hủy</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-medium shadow-sm">Lưu Dữ Liệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div id="toastBox" class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center space-x-3 border border-slate-700">
+            <i id="toastIcon" class="fa-solid fa-circle-info text-indigo-400 text-lg"></i>
+            <span id="toastText" class="text-sm font-medium">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- MAIN JAVASCRIPT LOGIC -->
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyCL_kAGoiUJs34W8BIBcf-5gZK37EQTdBs",
+            authDomain: "lichnghi-7944b.firebaseapp.com",
+            databaseURL: "https://lichnghi-7944b-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "lichnghi-7944b",
+            storageBucket: "lichnghi-7944b.firebasestorage.app",
+            messagingSenderId: "265411822251",
+            appId: "1:265411822251:web:b83aca2c2f5bfac7522dee",
+            measurementId: "G-SDZRJRWY8F"
+        };
+
+        let dbRef = null;
+        let isApplyingRemoteUpdate = false;
+
+        function initFirebaseCloud() {
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                const rtdb = firebase.database();
+                dbRef = rtdb.ref('bpvn_ltb_dai_state');
+
+                rtdb.ref('.info/connected').on('value', (snap) => {
+                    const connected = snap.val() === true;
+                    setCloudStatus(connected ? 'live' : 'offline');
+                });
+
+                dbRef.on('value', (snapshot) => {
+                    const remoteData = snapshot.val();
+                    if (!remoteData) {
+                        pushAllToCloud(false);
+                        return;
+                    }
+                    isApplyingRemoteUpdate = true;
+                    if (Array.isArray(remoteData.employees)) {
+                        employees = remoteData.employees.map(e => ({ ...e, shift: e.shift || 'Ca A' }));
+                    }
+                    if (remoteData.leaveSchedules && typeof remoteData.leaveSchedules === 'object') {
+                        leaveSchedules = remoteData.leaveSchedules;
+                    }
+                    if (remoteData.attendanceRecords && typeof remoteData.attendanceRecords === 'object') {
+                        attendanceRecords = remoteData.attendanceRecords;
+                    }
+                    if (remoteData.attendanceTimes && typeof remoteData.attendanceTimes === 'object') {
+                        attendanceTimes = remoteData.attendanceTimes;
+                    }
+                    if (remoteData.customHolidays && typeof remoteData.customHolidays === 'object') {
+                        customHolidays = remoteData.customHolidays;
+                    }
+                    saveLocalOnly();
+                    refreshAllViews();
+                    isApplyingRemoteUpdate = false;
+                }, (err) => {
+                    console.warn('Firebase read listener notice:', err);
+                    setCloudStatus('offline');
+                });
+            } catch (e) {
+                console.warn('Firebase init error:', e);
+                setCloudStatus('offline');
+            }
+        }
+
+        function setCloudStatus(mode) {
+            const dot = document.getElementById('cloudSyncDot');
+            const text = document.getElementById('cloudSyncText');
+            const pill = document.getElementById('cloudSyncPill');
+            if (!dot || !text || !pill) return;
+
+            if (mode === 'live') {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 animate-pulse';
+                text.textContent = 'Cloud Live';
+                pill.className = 'inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-100 border border-emerald-400/40 shrink-0';
+            } else if (mode === 'syncing') {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping';
+                text.textContent = 'Đang lưu...';
+                pill.className = 'inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/25 text-amber-100 border border-amber-300/50 shrink-0';
+            } else {
+                dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-300';
+                text.textContent = 'Local';
+                pill.className = 'inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-100 border border-rose-400/40 shrink-0';
+            }
+        }
+
+        function pushAllToCloud(showMessage = false) {
+            if (!dbRef) {
+                if (showMessage) showToast('Đang lưu cục bộ (chưa kết nối Cloud).', 'info');
+                return;
+            }
+            setCloudStatus('syncing');
+            dbRef.set({
+                updatedAt: new Date().toISOString(),
+                author: "Mr Levi'S (V231780 - LTB - Đai)",
+                employees: employees,
+                leaveSchedules: leaveSchedules,
+                attendanceRecords: attendanceRecords,
+                attendanceTimes: attendanceTimes,
+                customHolidays: customHolidays
+            }).then(() => {
+                setCloudStatus('live');
+                if (showMessage) showToast('Đã đồng bộ dữ liệu lên Cloud Firebase!', 'success');
+            }).catch((err) => {
+                console.warn('Cloud push warning:', err);
+                setCloudStatus('offline');
+                if (showMessage) showToast('Chưa thể ghi lên Cloud (kiểm tra Rules Firebase). Đã lưu Local!', 'info');
+            });
+        }
+
+        const SAMPLE_EMPLOYEES = [
+            { id: '0', code: 'V231780', name: "Mr Levi'S", dept: 'LTB - Đai', shift: 'Ca A', position: 'Quản Lý Hệ Thống', joinDate: '2020-01-01' },
+            { id: '1', code: 'NV001', name: 'Nguyễn Văn An', dept: 'Sản Xuất', shift: 'Ca A', position: 'Trưởng Ca Sản Xuất', joinDate: '2023-01-15' },
+            { id: '2', code: 'NV002', name: 'Trần Thị Bình', dept: 'Hành Chính - Nhân Sự', shift: 'Ca B', position: 'Chuyên Viên HR', joinDate: '2022-05-10' },
+            { id: '3', code: 'NV003', name: 'Lê Hoàng Cường', dept: 'Kỹ Thuật', shift: 'Ca A', position: 'Kỹ Sư Cơ Điện', joinDate: '2021-11-20' },
+            { id: '4', code: 'NV004', name: 'Phạm Minh Đức', dept: 'Sản Xuất', shift: 'Ca B', position: 'Công Nhân', joinDate: '2023-08-01' },
+            { id: '5', code: 'NV005', name: 'Đỗ Hoàng Giang', dept: 'Kinh Doanh', shift: 'Ca A', position: 'Nhân Viên Kinh Doanh', joinDate: '2024-02-01' }
+        ];
+
+        const DEFAULT_VIETNAM_HOLIDAYS_2026 = {
+            '2026-1-1': 'Tết Dương Lịch',
+            '2026-2-16': 'Nghỉ Tết Nguyên Đán Bính Ngọ',
+            '2026-2-17': 'Mùng 1 Tết Nguyên Đán',
+            '2026-2-18': 'Mùng 2 Tết Nguyên Đán',
+            '2026-2-19': 'Mùng 3 Tết Nguyên Đán',
+            '2026-2-20': 'Nghỉ Tết Nguyên Đán',
+            '2026-4-26': 'Giỗ Tổ Hùng Vương (10/3 Âm Lịch)',
+            '2026-4-30': 'Ngày Giải Phóng Miền Nam (30/4)',
+            '2026-5-1': 'Ngày Quốc Tế Lao Động (1/5)',
+            '2026-9-2': 'Ngày Quốc Khánh (2/9)'
+        };
+
+        let employees = [];
+        let leaveSchedules = {};
+        let attendanceRecords = {};
+        let attendanceTimes = {}; // { "empId_y_m_d": { in: "07:00", out: "19:00", hours: 12 } }
+        let customHolidays = {};
+        let selectedAttendanceEmpIds = new Set();
+        let currentSingleSchedule = [];
+        let isAdminLoggedIn = false; // Luôn ẩn tab Nhân Viên cho tới khi mở quyền mới hiện
+        const ADMIN_PASSWORD = "260390";
+
+        function getTodayParts() {
+            const now = new Date();
+            return {
+                dateObj: now,
+                year: now.getFullYear(),
+                month: now.getMonth() + 1,
+                day: now.getDate()
+            };
+        }
+
+        function isFutureDate(year, month, day) {
+            const today = getTodayParts();
+            const target = new Date(year, month - 1, day).setHours(0, 0, 0, 0);
+            const current = new Date(today.year, today.month - 1, today.day).setHours(0, 0, 0, 0);
+            return target > current;
+        }
+
+        function isTodayDate(year, month, day) {
+            const today = getTodayParts();
+            return year === today.year && month === today.month && day === today.day;
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initData();
+            setupMonthSelects();
+            updateAuthUI(); // Đảm bảo tab Nhân Viên ẩn ngay từ đầu
+            refreshAllViews();
+            switchTab('tab-overview');
+            onClockTimeChange();
+            initFirebaseCloud();
+        });
+
+        function initData() {
+            const savedEmp = localStorage.getItem('bpvn_employees');
+            const savedSched = localStorage.getItem('bpvn_schedules');
+            const savedAtt = localStorage.getItem('bpvn_attendance');
+            const savedTimes = localStorage.getItem('bpvn_attendance_times');
+            const savedHolidays = localStorage.getItem('bpvn_holidays');
+
+            if (savedEmp) {
+                employees = JSON.parse(savedEmp);
+                employees.forEach(e => {
+                    if (!e.shift) e.shift = 'Ca A';
+                });
+            } else {
+                employees = [...SAMPLE_EMPLOYEES];
+            }
+
+            if (savedSched) {
+                leaveSchedules = JSON.parse(savedSched);
+            } else {
+                const today = getTodayParts();
+                leaveSchedules = {
+                    [`0_${today.year}_${today.month}`]: [7, 21],
+                    [`1_${today.year}_${today.month}`]: [7, 21],
+                    [`2_${today.year}_${today.month}`]: [14, 28],
+                    [`3_${today.year}_${today.month}`]: [1, 20]
+                };
+            }
+
+            customHolidays = savedHolidays ? JSON.parse(savedHolidays) : { ...DEFAULT_VIETNAM_HOLIDAYS_2026 };
+            attendanceRecords = savedAtt ? JSON.parse(savedAtt) : {};
+            attendanceTimes = savedTimes ? JSON.parse(savedTimes) : {};
+
+            saveLocalOnly();
+        }
+
+        function saveLocalOnly() {
+            localStorage.setItem('bpvn_employees', JSON.stringify(employees));
+            localStorage.setItem('bpvn_schedules', JSON.stringify(leaveSchedules));
+            localStorage.setItem('bpvn_attendance', JSON.stringify(attendanceRecords));
+            localStorage.setItem('bpvn_attendance_times', JSON.stringify(attendanceTimes));
+            localStorage.setItem('bpvn_holidays', JSON.stringify(customHolidays));
+        }
+
+        function saveState() {
+            saveLocalOnly();
+            if (!isApplyingRemoteUpdate) {
+                pushAllToCloud(false);
+            }
+        }
+
+        function refreshAllViews() {
+            renderOverviewTab();
+            renderEmpTable();
+            populateScheduleEmpSelect();
+            loadSingleSchedule();
+            renderAttendanceTab();
+        }
+
+        function getSortedEmployees(empList) {
+            return [...empList].sort((a, b) => {
+                return a.code.localeCompare(b.code, undefined, { numeric: true, sensitivity: 'base' });
+            });
+        }
+
+        function getHolidayName(year, month, day) {
+            return customHolidays[`${year}-${month}-${day}`] || '';
+        }
+
+        function isHolidayDate(year, month, day) {
+            return Boolean(customHolidays[`${year}-${month}-${day}`]);
+        }
+
+        // ==========================================
+        // AUTHENTICATION & ADMIN CONTROL
+        // ==========================================
+        function toggleAuthModal() {
+            const modal = document.getElementById('authModal');
+            const logoutSec = document.getElementById('logoutSection');
+            document.getElementById('adminPasswordInput').value = '';
+
+            if (isAdminLoggedIn) {
+                logoutSec.classList.remove('hidden');
+            } else {
+                logoutSec.classList.add('hidden');
+            }
+
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+        }
+
+        function handleAdminLogin(event) {
+            event.preventDefault();
+            const pass = document.getElementById('adminPasswordInput').value;
+
+            if (pass === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                toggleAuthModal();
+                updateAuthUI();
+                showToast('Đã mở quyền quản trị & hiện tab Nhân Viên!', 'success');
+            } else {
+                showToast('Mật khẩu quản trị không chính xác!', 'error');
+            }
+        }
+
+        function handleAdminLogout() {
+            isAdminLoggedIn = false;
+            toggleAuthModal();
+            updateAuthUI();
+            const activeEmpTab = !document.getElementById('tab-employees')?.classList.contains('hidden');
+            if (activeEmpTab) {
+                switchTab('tab-overview');
+            }
+            showToast('Đã khóa quyền & ẩn tab Nhân Viên', 'info');
+        }
+
+        function updateAuthUI() {
+            const badgeText = document.getElementById('authBadgeText');
+            const mobileText = document.getElementById('mobileLockText');
+            const mobileIcon = document.getElementById('mobileLockIcon');
+            const badge = document.getElementById('authStatusBadge').firstElementChild;
+
+            // Tab Nhân Viên luôn ẩn khi khóa quyền, chỉ hiện khi đã mở quyền
+            document.querySelectorAll('.admin-only-tab').forEach(el => {
+                if (isAdminLoggedIn) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+
+            if (!isAdminLoggedIn) {
+                const empSec = document.getElementById('tab-employees');
+                if (empSec && !empSec.classList.contains('hidden')) {
+                    switchTab('tab-overview');
+                }
+            }
+
+            if (isAdminLoggedIn) {
+                badgeText.textContent = 'Admin (Đã mở)';
+                mobileText.textContent = 'Mở';
+                mobileIcon.className = 'fa-solid fa-lock-open text-emerald-300';
+                badge.className = 'px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg border border-emerald-400 flex items-center space-x-1.5 transition';
+            } else {
+                badgeText.textContent = 'Khóa Quyền';
+                mobileText.textContent = 'Khóa';
+                mobileIcon.className = 'fa-solid fa-lock text-amber-300';
+                badge.className = 'px-3 py-1.5 bg-indigo-900 hover:bg-indigo-950 text-indigo-200 text-xs font-semibold rounded-lg border border-indigo-500/50 flex items-center space-x-1.5 transition';
+            }
+        }
+
+        function checkAdminAction(callback) {
+            if (isAdminLoggedIn) {
+                callback();
+            } else {
+                showToast('Yêu cầu quyền Quản trị! Vui lòng nhập mật khẩu.', 'error');
+                toggleAuthModal();
+            }
+        }
+
+        // ==========================================
+        // EXPORT & IMPORT JSON / EXCEL
+        // ==========================================
+        function exportJSONData() {
+            const exportPayload = {
+                app: "BPVN - LTB - ĐAI Leave & Attendance Management",
+                author: "Mr Levi'S (V231780 - LTB - Đai)",
+                version: "2.1 Cloud Live",
+                exportedAt: new Date().toISOString(),
+                employees: employees,
+                leaveSchedules: leaveSchedules,
+                attendanceRecords: attendanceRecords,
+                attendanceTimes: attendanceTimes,
+                customHolidays: customHolidays
+            };
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportPayload, null, 2));
+            const downloadAnchor = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `LichNghi_ChamCong_BPVN_${dateStr}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+
+            showToast('Đã xuất dữ liệu thành công ra file JSON!', 'success');
+        }
+
+        async function exportExcelData() {
+            const month = parseInt(document.getElementById('overviewMonth')?.value) || 12;
+            const year = parseInt(document.getElementById('overviewYear')?.value) || 2026;
+            const dept = document.getElementById('overviewDept')?.value || '';
+            const shift = document.getElementById('overviewShift')?.value || '';
+            const search = (document.getElementById('overviewSearch')?.value || '').toLowerCase().trim();
+
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            let filteredEmps = employees.filter(e => {
+                const matchDept = !dept || e.dept === dept;
+                const matchShift = !shift || e.shift === shift;
+                const matchSearch = !search || e.name.toLowerCase().includes(search) || e.code.toLowerCase().includes(search);
+                return matchDept && matchShift && matchSearch;
+            });
+            filteredEmps = getSortedEmployees(filteredEmps);
+
+            if (filteredEmps.length === 0) {
+                showToast('Không có dữ liệu nhân viên để xuất Excel!', 'error');
+                return;
+            }
+
+            if (typeof ExcelJS === 'undefined') {
+                showToast('Không tải được thư viện xuất Excel!', 'error');
+                return;
+            }
+
+            const dayInfos = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                dayInfos[d] = getDayOfWeekInfo(year, month, d);
+            }
+
+            const workbook = new ExcelJS.Workbook();
+            const ws = workbook.addWorksheet(`T${month}_${year}`, { views: [{ showGridLines: true }] });
+
+            const PALETTE = {
+                weekdayHeaderBg: 'FFF1F5F9',
+                weekdayHeaderFg: 'FF334155',
+                weekdayBodyBg: 'FFFFFFFF',
+                weekdayFooterBg: 'FFF8FAFC',
+                satHeaderBg: 'FFFDE68A',
+                satHeaderFg: 'FF78350F',
+                satBodyBg: 'FFFEF3C7',
+                satFooterBg: 'FFFDE68A',
+                sunHeaderBg: 'FFDBEAFE',
+                sunHeaderFg: 'FF1E3A8A',
+                sunBodyBg: 'FFEFF6FF',
+                sunFooterBg: 'FFDBEAFE',
+                leaveBg: 'FFF43F5E',
+                leaveFg: 'FFFFFFFF',
+                workDotFg: 'FF94A3B8',
+                totalColBg: 'FFEEF2FF',
+                totalColFg: 'FF312E81',
+                footTotalBg: 'FFE0E7FF',
+                footTotalFg: 'FF1E1B4B',
+                shiftABg: 'FFDBEAFE',
+                shiftAFg: 'FF1E40AF',
+                shiftBBg: 'FFF3E8FF',
+                shiftBFg: 'FF6B21A8',
+                borderColor: 'FFCBD5E1',
+                textDark: 'FF0F172A',
+                textMuted: 'FF475569'
+            };
+
+            const thinBorder = {
+                top: { style: 'thin', color: { argb: PALETTE.borderColor } },
+                bottom: { style: 'thin', color: { argb: PALETTE.borderColor } },
+                left: { style: 'thin', color: { argb: PALETTE.borderColor } },
+                right: { style: 'thin', color: { argb: PALETTE.borderColor } }
+            };
+
+            const makeSolidFill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+
+            ws.columns = [
+                { width: 6 }, { width: 12 }, { width: 22 }, { width: 24 }, { width: 6 }, { width: 7 },
+                ...Array.from({ length: daysInMonth }, () => ({ width: 5.5 }))
+            ];
+
+            const dowValues = ['', '', '', '', '', ''];
+            const headerValues = ['STT', 'Mã NV', 'Phòng Ban', 'Họ và Tên', 'Ca', 'Tổng'];
+            for (let d = 1; d <= daysInMonth; d++) {
+                dowValues.push(dayInfos[d].name);
+                headerValues.push(d);
+            }
+
+            const r1 = ws.addRow(dowValues);
+            const r2 = ws.addRow(headerValues);
+            r1.height = 18;
+            r2.height = 22;
+
+            [r1, r2].forEach((row, rIdx) => {
+                row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    cell.border = thinBorder;
+                    cell.alignment = { horizontal: colNumber >= 5 ? 'center' : 'left', vertical: 'middle' };
+                    if (colNumber <= 6) {
+                        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.weekdayHeaderFg } };
+                        cell.fill = makeSolidFill(colNumber === 6 ? PALETTE.totalColBg : PALETTE.weekdayHeaderBg);
+                    } else {
+                        const d = colNumber - 6;
+                        const info = dayInfos[d];
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        if (info.isSaturday) {
+                            cell.fill = makeSolidFill(PALETTE.satHeaderBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.satHeaderFg } };
+                        } else if (info.isSunday) {
+                            cell.fill = makeSolidFill(PALETTE.sunHeaderBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.sunHeaderFg } };
+                        } else {
+                            cell.fill = makeSolidFill(PALETTE.weekdayHeaderBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: rIdx === 1, color: { argb: PALETTE.weekdayHeaderFg } };
+                        }
+                    }
+                });
+            });
+
+            const dailyLeaveTotals = new Array(daysInMonth + 1).fill(0);
+
+            filteredEmps.forEach((emp, index) => {
+                const key = `${emp.id}_${year}_${month}`;
+                const empLeaves = leaveSchedules[key] || [];
+                const validation = validateRules(daysInMonth, empLeaves);
+                empLeaves.forEach(d => { if (d >= 1 && d <= daysInMonth) dailyLeaveTotals[d]++; });
+
+                const shiftCode = emp.shift === 'Ca B' ? 'B' : 'A';
+                const warnPrefix = !validation.isValid ? '⚠ ' : '';
+                const rowData = [index + 1, emp.code, emp.dept, `${warnPrefix}${emp.name}`, shiftCode, empLeaves.length];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    rowData.push(empLeaves.includes(d) ? 'Nghỉ' : '•');
+                }
+
+                const dataRow = ws.addRow(rowData);
+                dataRow.height = 22;
+
+                dataRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    cell.border = thinBorder;
+                    if (colNumber <= 4) {
+                        cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                        cell.font = { name: 'Calibri', size: 10, bold: colNumber === 2 || colNumber === 4, color: { argb: colNumber === 2 || colNumber === 4 ? PALETTE.textDark : PALETTE.textMuted } };
+                        cell.fill = makeSolidFill(PALETTE.weekdayBodyBg);
+                    } else if (colNumber === 5) {
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        const isB = shiftCode === 'B';
+                        cell.fill = makeSolidFill(isB ? PALETTE.shiftBBg : PALETTE.shiftABg);
+                        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: isB ? PALETTE.shiftBFg : PALETTE.shiftAFg } };
+                    } else if (colNumber === 6) {
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        cell.fill = makeSolidFill(PALETTE.totalColBg);
+                        cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.totalColFg } };
+                    } else {
+                        const d = colNumber - 6;
+                        const info = dayInfos[d];
+                        const isLeave = empLeaves.includes(d);
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        if (isLeave) {
+                            cell.fill = makeSolidFill(PALETTE.leaveBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.leaveFg } };
+                        } else if (info.isSaturday) {
+                            cell.fill = makeSolidFill(PALETTE.satBodyBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.satHeaderFg } };
+                        } else if (info.isSunday) {
+                            cell.fill = makeSolidFill(PALETTE.sunBodyBg);
+                            cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.sunHeaderFg } };
+                        } else {
+                            cell.fill = makeSolidFill(PALETTE.weekdayBodyBg);
+                            cell.font = { name: 'Calibri', size: 10, color: { argb: PALETTE.workDotFg } };
+                        }
+                    }
+                });
+            });
+
+            const totalAllLeaves = dailyLeaveTotals.reduce((a, b) => a + b, 0);
+            const footValues = ['', '', '', '', 'Tổng Nghỉ Trong Ngày:', totalAllLeaves];
+            for (let d = 1; d <= daysInMonth; d++) footValues.push(dailyLeaveTotals[d]);
+
+            const footRow = ws.addRow(footValues);
+            footRow.height = 24;
+            footRow.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                cell.border = thinBorder;
+                if (colNumber <= 4) {
+                    cell.fill = makeSolidFill(PALETTE.weekdayFooterBg);
+                } else if (colNumber === 5) {
+                    cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                    cell.fill = makeSolidFill(PALETTE.weekdayFooterBg);
+                    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.textDark } };
+                } else if (colNumber === 6) {
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.fill = makeSolidFill(PALETTE.footTotalBg);
+                    cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: PALETTE.footTotalFg } };
+                } else {
+                    const d = colNumber - 6;
+                    const info = dayInfos[d];
+                    const count = dailyLeaveTotals[d];
+                    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    cell.fill = makeSolidFill(info.isSaturday ? PALETTE.satFooterBg : (info.isSunday ? PALETTE.sunFooterBg : PALETTE.weekdayFooterBg));
+                    cell.font = { name: 'Calibri', size: 10, bold: count > 0, color: count > 0 ? { argb: 'FFBE123C' } : { argb: PALETTE.textMuted } };
+                }
+            });
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            const filename = `TongQuan_LichNghi_T${month}_${year}.xlsx`;
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+
+            showToast(`Đã xuất file Excel "${filename}" thành công!`, 'success');
+        }
+
+        function triggerImportJSON() {
+            document.getElementById('jsonFileInput').click();
+        }
+
+        function importJSONData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (parsedData.employees && parsedData.leaveSchedules) {
+                        if (confirm(`Nạp dữ liệu từ file "${file.name}" và đồng bộ lên Cloud?`)) {
+                            employees = parsedData.employees;
+                            leaveSchedules = parsedData.leaveSchedules;
+                            if (parsedData.attendanceRecords) attendanceRecords = parsedData.attendanceRecords;
+                            if (parsedData.attendanceTimes) attendanceTimes = parsedData.attendanceTimes;
+                            if (parsedData.customHolidays) customHolidays = parsedData.customHolidays;
+                            saveState();
+                            refreshAllViews();
+                            showToast('Khôi phục & đồng bộ dữ liệu JSON thành công!', 'success');
+                        }
+                    } else {
+                        showToast('Cấu trúc file JSON không hợp lệ!', 'error');
+                    }
+                } catch (err) {
+                    showToast('Đọc file JSON thất bại!', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function setupMonthSelects() {
+            const today = getTodayParts();
+            const m1 = document.getElementById('overviewMonth');
+            const m2 = document.getElementById('schedMonthSelect');
+            const m3 = document.getElementById('attMonth');
+            const y1 = document.getElementById('overviewYear');
+            const y2 = document.getElementById('schedYearSelect');
+            const y3 = document.getElementById('attYear');
+
+            [y1, y2, y3].forEach(yearSel => {
+                if (!yearSel) return;
+                const hasYear = Array.from(yearSel.options).some(o => parseInt(o.value, 10) === today.year);
+                if (!hasYear) {
+                    const opt = document.createElement('option');
+                    opt.value = today.year;
+                    opt.textContent = String(today.year);
+                    yearSel.appendChild(opt);
+                }
+                yearSel.value = String(today.year);
+            });
+
+            [m1, m2, m3].forEach(select => {
+                if (!select) return;
+                select.innerHTML = '';
+                for (let i = 1; i <= 12; i++) {
+                    const opt = document.createElement('option');
+                    opt.value = i;
+                    opt.textContent = `Tháng ${i}`;
+                    if (i === today.month) opt.selected = true;
+                    select.appendChild(opt);
+                }
+            });
+        }
+
+        function jumpToTodayOverview() {
+            const today = getTodayParts();
+            document.getElementById('overviewMonth').value = String(today.month);
+            document.getElementById('overviewYear').value = String(today.year);
+            renderOverviewTab();
+            showToast(`Đã chuyển về ngày hôm nay: ${today.day}/${today.month}/${today.year}`, 'info');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const text = document.getElementById('toastText');
+            const icon = document.getElementById('toastIcon');
+
+            text.textContent = message;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg';
+            } else if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-lg';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-indigo-400 text-lg';
+            }
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        function switchTab(tabId) {
+            if (tabId === 'tab-employees' && !isAdminLoggedIn) {
+                showToast('Tab Nhân Viên chỉ hiện khi đã mở quyền quản trị!', 'error');
+                toggleAuthModal();
+                return;
+            }
+
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+
+            const tabs = ['tab-overview', 'tab-employees', 'tab-schedule', 'tab-attendance'];
+            tabs.forEach(id => {
+                const btn = document.getElementById(`nav-${id}`);
+                const mbtn = document.getElementById(`mnav-${id}`);
+                if (id === tabId) {
+                    btn?.classList.add('bg-indigo-800', 'text-white');
+                    btn?.classList.remove('text-indigo-100', 'hover:bg-indigo-600');
+                    mbtn?.classList.add('bg-indigo-800', 'text-white');
+                    mbtn?.classList.remove('text-indigo-100');
+                } else {
+                    btn?.classList.remove('bg-indigo-800');
+                    btn?.classList.add('text-indigo-100', 'hover:bg-indigo-600');
+                    mbtn?.classList.remove('bg-indigo-800');
+                    mbtn?.classList.add('text-indigo-100');
+                }
+            });
+
+            if (tabId === 'tab-overview') renderOverviewTab();
+            if (tabId === 'tab-employees') renderEmpTable();
+            if (tabId === 'tab-schedule') {
+                populateScheduleEmpSelect();
+                loadSingleSchedule();
+            }
+            if (tabId === 'tab-attendance') renderAttendanceTab();
+
+            document.getElementById('mobileNav').classList.add('hidden');
+        }
+
+        function toggleMobileNav() {
+            document.getElementById('mobileNav').classList.toggle('hidden');
+        }
+
+        function getDayOfWeekInfo(year, month, day) {
+            const date = new Date(year, month - 1, day);
+            const dayNum = date.getDay();
+            const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+            return {
+                name: dayNames[dayNum],
+                isSaturday: dayNum === 6,
+                isSunday: dayNum === 0
+            };
+        }
+
+        function validateRules(totalDays, leaveDays) {
+            const errors = [];
+            const leavesSet = new Set(leaveDays);
+
+            let consecutiveWork = 0;
+            let streakStartDay = 1;
+
+            for (let day = 1; day <= totalDays; day++) {
+                if (!leavesSet.has(day)) {
+                    if (consecutiveWork === 0) streakStartDay = day;
+                    consecutiveWork++;
+                    if (consecutiveWork >= 14) {
+                        errors.push(`Vi phạm Quy định 1: Làm liên tục ${consecutiveWork} ngày (từ Ngày ${streakStartDay} đến Ngày ${day}). Tối đa chỉ được làm 13 ngày liên tục.`);
+                        break;
+                    }
+                } else {
+                    consecutiveWork = 0;
+                }
+            }
+
+            if (leaveDays.length > 0) {
+                const sortedLeaves = [...leaveDays].sort((a, b) => a - b);
+                for (let i = 0; i < sortedLeaves.length; i++) {
+                    const currentLeave = sortedLeaves[i];
+                    const maxNextLeave = currentLeave + 14;
+                    const nextLeave = sortedLeaves[i + 1];
+
+                    if (nextLeave !== undefined) {
+                        if (nextLeave > maxNextLeave) {
+                            errors.push(`Vi phạm Quy định 2: Sau ngày nghỉ Ngày ${currentLeave}, phải nghỉ tiếp muộn nhất vào Ngày ${maxNextLeave} (thực tế nghỉ Ngày ${nextLeave}).`);
+                            break;
+                        }
+                    } else if (maxNextLeave <= totalDays) {
+                        errors.push(`Vi phạm Quy định 2: Sau ngày nghỉ Ngày ${currentLeave}, bắt buộc có ngày nghỉ tiếp theo muộn nhất vào Ngày ${maxNextLeave}.`);
+                        break;
+                    }
+                }
+            }
+
+            return { isValid: errors.length === 0, errors };
+        }
+
+        // ==========================================
+        // TAB 1: OVERVIEW MATRIX (STICKY NAME ON iPHONE)
+        // ==========================================
+        function renderTodayOverviewBanner(filteredEmps) {
+            const banner = document.getElementById('todayOverviewBanner');
+            if (!banner) return;
+
+            const today = getTodayParts();
+            const info = getDayOfWeekInfo(today.year, today.month, today.day);
+            const holidayName = getHolidayName(today.year, today.month, today.day);
+            const fullDayLabel = info.name === 'CN' ? 'Chủ Nhật' : info.name.replace('T', 'Thứ ');
+
+            let dayCount = 0, nightCount = 0, offCount = 0, holidayCount = 0, unrecordedCount = 0;
+
+            filteredEmps.forEach(emp => {
+                const status = getAttendanceStatusForDay(emp, today.year, today.month, today.day);
+                if (status === 'DAY') dayCount++;
+                else if (status === 'NIGHT') nightCount++;
+                else if (status === 'OFF') offCount++;
+                else if (status === 'HOLIDAY') holidayCount++;
+                else unrecordedCount++;
+            });
+
+            const recordedCount = filteredEmps.length - unrecordedCount;
+
+            banner.innerHTML = `
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="px-3 py-2 rounded-xl bg-indigo-700 text-white shadow-sm flex items-center space-x-2.5">
+                        <i class="fa-solid fa-calendar-day text-amber-300 text-base sm:text-lg"></i>
+                        <div>
+                            <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Hôm nay • ${fullDayLabel}</div>
+                            <div class="text-xs sm:text-sm font-bold">${String(today.day).padStart(2, '0')}/${String(today.month).padStart(2, '0')}/${today.year}${holidayName ? ` • ${holidayName}` : ''}</div>
+                        </div>
+                    </div>
+                    <button onclick="jumpToTodayOverview()" class="px-3 py-1.5 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition shadow-sm flex items-center space-x-1.5">
+                        <i class="fa-solid fa-crosshairs"></i>
+                        <span>Tháng Hôm Nay</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+                    <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold">
+                        Đã chấm: <strong class="text-indigo-700">${recordedCount}/${filteredEmps.length}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-100 border border-sky-200 text-sky-900 font-semibold">
+                        Ngày: <strong>${dayCount}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-indigo-100 border border-indigo-200 text-indigo-950 font-semibold">
+                        Đêm: <strong>${nightCount}</strong>
+                    </span>
+                    <span class="px-2.5 py-1 rounded-lg bg-rose-100 border border-rose-200 text-rose-800 font-semibold">
+                        Nghỉ: <strong>${offCount}</strong>
+                    </span>
+                    ${holidayCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-semibold">Lễ: <strong>${holidayCount}</strong></span>` : ''}
+                    <span class="px-2.5 py-1 rounded-lg bg-slate-200/80 border border-slate-300 text-slate-700 font-semibold">
+                        Chưa chấm: <strong>${unrecordedCount}</strong>
+                    </span>
+                </div>
+            `;
+        }
+
+        function renderOverviewTab() {
+            const today = getTodayParts();
+            const month = parseInt(document.getElementById('overviewMonth').value) || today.month;
+            const year = parseInt(document.getElementById('overviewYear').value) || today.year;
+            const dept = document.getElementById('overviewDept').value;
+            const shift = document.getElementById('overviewShift').value;
+            const search = document.getElementById('overviewSearch').value.toLowerCase().trim();
+
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            let filteredEmps = employees.filter(e => {
+                const matchDept = !dept || e.dept === dept;
+                const matchShift = !shift || e.shift === shift;
+                const matchSearch = !search || e.name.toLowerCase().includes(search) || e.code.toLowerCase().includes(search);
+                return matchDept && matchShift && matchSearch;
+            });
+            filteredEmps = getSortedEmployees(filteredEmps);
+
+            renderTodayOverviewBanner(filteredEmps);
+
+            const thead = document.getElementById('overviewHead');
+            const tbody = document.getElementById('overviewBody');
+            const tfoot = document.getElementById('overviewFoot');
+            const empty = document.getElementById('overviewEmpty');
+
+            if (filteredEmps.length === 0) {
+                thead.innerHTML = '';
+                tbody.innerHTML = '';
+                tfoot.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const dayInfos = [];
+            for (let d = 1; d <= daysInMonth; d++) {
+                dayInfos[d] = getDayOfWeekInfo(year, month, d);
+            }
+
+            let headHtml = `<tr>
+                <th class="sticky-col-name py-2 px-2 text-left min-w-[118px] sm:min-w-[140px] bg-slate-100 border-r border-slate-300">Họ và Tên</th>
+                <th class="py-2 px-1 text-left w-14 bg-slate-100">Mã NV</th>
+                <th class="py-2 px-1 text-left w-20 bg-slate-100">Phòng Ban</th>
+                <th class="py-2 px-0.5 w-9 bg-amber-50 text-amber-900 border-x border-slate-200">Ca</th>
+                <th class="py-2 px-0.5 w-10 bg-sky-100 text-sky-950 border-r border-slate-200">Công</th>
+                <th class="py-2 px-0.5 w-10 bg-rose-100 text-rose-900 border-r border-slate-200">Nghỉ</th>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const info = dayInfos[d];
+                const isTodayCol = isTodayDate(year, month, d);
+                const futureCol = isFutureDate(year, month, d);
+                let bgClass = futureCol ? "bg-slate-50 text-slate-400" : "bg-slate-100 text-slate-700";
+
+                if (isTodayCol) bgClass = "bg-indigo-600 text-white font-extrabold border-x-2 border-indigo-800";
+                else if (info.isSaturday) bgClass = "bg-amber-200 text-amber-900 font-bold border-x border-amber-300";
+                else if (info.isSunday) bgClass = "bg-slate-200 text-slate-800 font-medium";
+
+                headHtml += `
+                    <th class="py-1 px-0 border-r border-slate-200/80 min-w-[24px] ${bgClass}" title="${isTodayCol ? 'Hôm nay - ' : ''}Ngày ${d}/${month}/${year} (${info.name})">
+                        <span class="block text-[8px] uppercase ${isTodayCol ? 'text-amber-200 font-extrabold' : (info.isSaturday ? 'text-amber-800 font-extrabold' : 'text-slate-500')}">${isTodayCol ? 'NAY' : info.name}</span>
+                        <span class="text-[9px] sm:text-xs font-bold">${d}</span>
+                    </th>
+                `;
+            }
+            headHtml += `</tr>`;
+            thead.innerHTML = headHtml;
+
+            const dailyWorkTotals = new Array(daysInMonth + 1).fill(0);
+            const dailyLeaveTotals = new Array(daysInMonth + 1).fill(0);
+
+            tbody.innerHTML = '';
+            filteredEmps.forEach((emp) => {
+                const key = `${emp.id}_${year}_${month}`;
+                const empLeaves = leaveSchedules[key] || [];
+                const validation = validateRules(daysInMonth, empLeaves);
+
+                let recordedWorkCount = 0;
+                let recordedLeaveCount = 0;
+
+                const tr = document.createElement('tr');
+                const rowBg = !validation.isValid ? 'bg-rose-50/70' : 'bg-white';
+                const stickyBg = !validation.isValid ? 'bg-rose-50' : 'bg-white';
+                tr.className = `hover:bg-slate-50 transition ${rowBg}`;
+
+                const shiftBadge = emp.shift === 'Ca B'
+                    ? '<span class="px-1 py-0.5 bg-purple-100 text-purple-800 font-bold rounded text-[9px]">B</span>'
+                    : '<span class="px-1 py-0.5 bg-blue-100 text-blue-800 font-bold rounded text-[9px]">A</span>';
+
+                const dayCellsHtml = [];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const info = dayInfos[d];
+                    const isTodayCol = isTodayDate(year, month, d);
+                    const futureCol = isFutureDate(year, month, d);
+                    const attStatus = getAttendanceStatusForDay(emp, year, month, d);
+                    const isPlannedLeave = empLeaves.includes(d);
+                    const timeInfo = attendanceTimes[`${emp.id}_${year}_${month}_${d}`];
+                    const timeTitle = timeInfo ? ` (${timeInfo.in} - ${timeInfo.out})` : '';
+
+                    let cellBg = '';
+                    if (isTodayCol) cellBg = 'bg-indigo-50/90 border-x-2 border-indigo-300';
+                    else if (futureCol) cellBg = 'bg-slate-50/50';
+                    else if (info.isSaturday) cellBg = 'bg-amber-50/70 border-x border-amber-200/50';
+                    else if (info.isSunday) cellBg = 'bg-slate-50/80';
+
+                    if (attStatus === 'OFF' || isPlannedLeave) {
+                        recordedLeaveCount++;
+                        dailyLeaveTotals[d]++;
+                        dayCellsHtml.push(`<td title="Ngày ${d}/${month}: Nghỉ${timeTitle}" class="py-1 px-0 border-r border-slate-200/60 ${cellBg}">
+                            <span class="block w-full py-0.5 ${attStatus === 'OFF' ? 'bg-rose-500' : 'bg-rose-400'} text-white font-bold rounded text-[8px] sm:text-[9px]">Nghỉ</span>
+                        </td>`);
+                    } else if (!futureCol && attStatus === 'DAY') {
+                        recordedWorkCount++;
+                        dailyWorkTotals[d]++;
+                        dayCellsHtml.push(`<td title="Ngày ${d}/${month}: Ca Ngày${timeTitle}" class="py-1 px-0 border-r border-slate-200/60 ${cellBg}">
+                            <span class="block w-full py-0.5 bg-sky-600 text-white font-bold rounded text-[8px] sm:text-[9px]">N</span>
+                        </td>`);
+                    } else if (!futureCol && attStatus === 'NIGHT') {
+                        recordedWorkCount++;
+                        dailyWorkTotals[d]++;
+                        dayCellsHtml.push(`<td title="Ngày ${d}/${month}: Ca Đêm${timeTitle}" class="py-1 px-0 border-r border-slate-200/60 ${cellBg}">
+                            <span class="block w-full py-0.5 bg-indigo-900 text-white font-bold rounded text-[8px] sm:text-[9px]">Đ</span>
+                        </td>`);
+                    } else if (!futureCol && attStatus === 'HOLIDAY') {
+                        recordedWorkCount++;
+                        dailyWorkTotals[d]++;
+                        dayCellsHtml.push(`<td title="Ngày ${d}/${month}: Lễ/Tết${timeTitle}" class="py-1 px-0 border-r border-slate-200/60 ${cellBg}">
+                            <span class="block w-full py-0.5 bg-amber-500 text-white font-bold rounded text-[8px] sm:text-[9px]">Lễ</span>
+                        </td>`);
+                    } else {
+                        dayCellsHtml.push(`<td title="Ngày ${d}/${month}: Chưa chấm" class="py-1 px-0 border-r border-slate-200/60 ${cellBg}">
+                            <span class="block w-full py-0.5 text-slate-300 font-medium text-[9px]">—</span>
+                        </td>`);
+                    }
+                }
+
+                tr.innerHTML = `
+                    <td class="sticky-col-name ${stickyBg} py-2 px-2 text-left font-semibold text-slate-900 border-r border-slate-300 max-w-[125px] sm:max-w-[160px]" title="${emp.name} (${emp.code})">
+                        <div class="flex items-center space-x-1 truncate">
+                            <span class="truncate">${emp.name}</span>
+                            ${!validation.isValid ? `<i class="fa-solid fa-triangle-exclamation text-rose-600 text-[10px] shrink-0" title="${validation.errors.join('\n')}"></i>` : ''}
+                        </div>
+                    </td>
+                    <td class="py-2 px-1 text-left font-semibold text-slate-700 truncate" title="${emp.code}">${emp.code}</td>
+                    <td class="py-2 px-1 text-left text-slate-600 truncate" title="${emp.dept}">${emp.dept}</td>
+                    <td class="py-2 px-0.5 text-center border-x border-slate-200">${shiftBadge}</td>
+                    <td class="py-2 px-0.5 font-bold bg-sky-50/70 text-sky-950 border-r border-slate-200 text-xs">${recordedWorkCount}</td>
+                    <td class="py-2 px-0.5 font-bold bg-rose-50/70 text-rose-800 border-r border-slate-200 text-xs">${recordedLeaveCount}</td>
+                    ${dayCellsHtml.join('')}
+                `;
+                tbody.appendChild(tr);
+            });
+
+            let footHtml = `<tr>
+                <td class="sticky-col-name bg-slate-100 py-2 px-2 text-left font-bold text-slate-700 border-r border-slate-300">Tổng Công / Nghỉ</td>
+                <td colspan="3" class="py-2 px-1 text-right font-bold text-slate-600 text-[10px]">Cộng:</td>
+                <td class="py-2 px-0.5 bg-sky-100 text-sky-950 font-bold border-r border-slate-200 text-xs">${dailyWorkTotals.reduce((a, b) => a + b, 0)}</td>
+                <td class="py-2 px-0.5 bg-rose-100 text-rose-900 font-bold border-r border-slate-200 text-xs">${dailyLeaveTotals.reduce((a, b) => a + b, 0)}</td>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const wCount = dailyWorkTotals[d];
+                const lCount = dailyLeaveTotals[d];
+                const info = dayInfos[d];
+                const isTodayCol = isTodayDate(year, month, d);
+                const bgFoot = isTodayCol ? 'bg-indigo-100/90' : (info.isSaturday ? 'bg-amber-100/80' : (info.isSunday ? 'bg-slate-100' : ''));
+
+                footHtml += `<td class="py-1 px-0 border-r border-slate-200/80 ${bgFoot} text-[8px] sm:text-[9px] leading-tight">
+                    <span class="block text-sky-800 font-bold">${wCount}c</span>
+                    <span class="block ${lCount > 0 ? 'text-rose-700 font-bold' : 'text-slate-400'}">${lCount}n</span>
+                </td>`;
+            }
+            footHtml += `</tr>`;
+            tfoot.innerHTML = footHtml;
+        }
+
+        // ==========================================
+        // TAB 2: EMPLOYEE MANAGEMENT
+        // ==========================================
+        function renderEmpTable() {
+            const search = document.getElementById('empSearch').value.toLowerCase().trim();
+            const dept = document.getElementById('empDeptFilter').value;
+            const shift = document.getElementById('empShiftFilter').value;
+            const tbody = document.getElementById('empTableBody');
+            const empty = document.getElementById('empEmpty');
+
+            let filtered = employees.filter(e => {
+                const matchDept = !dept || e.dept === dept;
+                const matchShift = !shift || e.shift === shift;
+                const matchSearch = !search || e.code.toLowerCase().includes(search) || e.name.toLowerCase().includes(search) || e.position.toLowerCase().includes(search);
+                return matchDept && matchShift && matchSearch;
+            });
+
+            filtered = getSortedEmployees(filtered);
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            filtered.forEach(e => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                const shiftBadge = e.shift === 'Ca B'
+                    ? '<span class="px-2.5 py-1 text-xs font-bold bg-purple-100 text-purple-800 rounded-md border border-purple-200">Ca B</span>'
+                    : '<span class="px-2.5 py-1 text-xs font-bold bg-blue-100 text-blue-800 rounded-md border border-blue-200">Ca A</span>';
+
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-bold text-indigo-700">${e.code}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2.5 py-1 text-xs font-semibold ${e.dept === 'LTB - Đai' ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'} rounded-md border">
+                            ${e.dept}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 font-medium text-slate-900">${e.name}</td>
+                    <td class="py-3.5 px-4">${shiftBadge}</td>
+                    <td class="py-3.5 px-4 text-slate-600">${e.position}</td>
+                    <td class="py-3.5 px-4 text-slate-500">${e.joinDate ? formatDate(e.joinDate) : '--'}</td>
+                    <td class="py-3.5 px-4 text-center">
+                        <div class="flex items-center justify-center space-x-2">
+                            <button onclick="checkAdminAction(() => openEmpModal('${e.id}'))" title="Sửa" class="p-1.5 hover:bg-indigo-50 text-indigo-600 rounded-lg transition">
+                                <i class="fa-solid fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="checkAdminAction(() => deleteEmp('${e.id}'))" title="Xóa" class="p-1.5 hover:bg-rose-50 text-rose-600 rounded-lg transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function formatDate(str) {
+            if (!str) return '';
+            const p = str.split('-');
+            return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : str;
+        }
+
+        function openEmpModal(id = null) {
+            const modal = document.getElementById('empModal');
+            const title = document.getElementById('modalTitle');
+            document.getElementById('empForm').reset();
+
+            if (id) {
+                const emp = employees.find(e => e.id === id);
+                if (emp) {
+                    title.textContent = 'Chỉnh Sửa Nhân Viên';
+                    document.getElementById('modalEmpId').value = emp.id;
+                    document.getElementById('modalEmpCode').value = emp.code;
+                    document.getElementById('modalEmpName').value = emp.name;
+                    document.getElementById('modalEmpDept').value = emp.dept;
+                    document.getElementById('modalEmpShift').value = emp.shift || 'Ca A';
+                    document.getElementById('modalEmpPos').value = emp.position;
+                    document.getElementById('modalEmpJoin').value = emp.joinDate || '';
+                }
+            } else {
+                title.textContent = 'Thêm Nhân Viên Mới';
+                document.getElementById('modalEmpId').value = '';
+                document.getElementById('modalEmpCode').value = `NV00${employees.length + 1}`;
+                document.getElementById('modalEmpShift').value = 'Ca A';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEmpModal() {
+            const modal = document.getElementById('empModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleEmpFormSubmit(event) {
+            event.preventDefault();
+            const id = document.getElementById('modalEmpId').value;
+            const code = document.getElementById('modalEmpCode').value.trim();
+            const name = document.getElementById('modalEmpName').value.trim();
+            const dept = document.getElementById('modalEmpDept').value;
+            const shift = document.getElementById('modalEmpShift').value;
+            const position = document.getElementById('modalEmpPos').value.trim();
+            const joinDate = document.getElementById('modalEmpJoin').value;
+
+            if (id) {
+                const idx = employees.findIndex(e => e.id === id);
+                if (idx !== -1) {
+                    employees[idx] = { id, code, name, dept, shift, position, joinDate };
+                    showToast('Cập nhật nhân viên thành công', 'success');
+                }
+            } else {
+                employees.push({ id: Date.now().toString(), code, name, dept, shift, position, joinDate });
+                showToast('Thêm nhân viên mới thành công', 'success');
+            }
+
+            saveState();
+            renderEmpTable();
+            closeEmpModal();
+        }
+
+        function deleteEmp(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa nhân viên này?')) {
+                employees = employees.filter(e => e.id !== id);
+                saveState();
+                renderEmpTable();
+                showToast('Đã xóa nhân viên', 'info');
+            }
+        }
+
+        // ==========================================
+        // TAB 3: SINGLE SCHEDULE PLANNER
+        // ==========================================
+        function populateScheduleEmpSelect() {
+            const select = document.getElementById('schedEmpSelect');
+            const prevVal = select.value;
+            select.innerHTML = '';
+            const sorted = getSortedEmployees(employees);
+            sorted.forEach(e => {
+                const opt = document.createElement('option');
+                opt.value = e.id;
+                opt.textContent = `${e.code} - ${e.name} (${e.dept} | ${e.shift || 'Ca A'})`;
+                select.appendChild(opt);
+            });
+            if (prevVal && sorted.some(e => e.id === prevVal)) {
+                select.value = prevVal;
+            }
+        }
+
+        function loadSingleSchedule() {
+            const empId = document.getElementById('schedEmpSelect').value;
+            const month = parseInt(document.getElementById('schedMonthSelect').value) || 12;
+            const year = parseInt(document.getElementById('schedYearSelect').value) || 2026;
+
+            if (!empId) {
+                document.getElementById('calendarGrid').innerHTML = '<p class="col-span-full text-slate-400 py-8 text-center">Vui lòng chọn nhân viên.</p>';
+                return;
+            }
+
+            const emp = employees.find(e => e.id === empId);
+            document.getElementById('calendarTitle').textContent = `Lịch Nghỉ: ${emp ? emp.name : ''} - ${emp ? emp.shift || 'Ca A' : ''} (Tháng ${month}/${year})`;
+            const key = `${empId}_${year}_${month}`;
+            currentSingleSchedule = leaveSchedules[key] ? [...leaveSchedules[key]] : [];
+            renderCalendarGrid();
+        }
+
+        function renderCalendarGrid() {
+            const month = parseInt(document.getElementById('schedMonthSelect').value) || 12;
+            const year = parseInt(document.getElementById('schedYearSelect').value) || 2026;
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            const grid = document.getElementById('calendarGrid');
+            grid.innerHTML = '';
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const isLeave = currentSingleSchedule.includes(day);
+                const info = getDayOfWeekInfo(year, month, day);
+
+                const card = document.createElement('div');
+                card.onclick = () => checkAdminAction(() => toggleDayStatus(day));
+
+                const satBadge = info.isSaturday
+                    ? `<span class="text-[10px] font-bold bg-amber-200 text-amber-900 px-1.5 py-0.5 rounded">Thứ 7</span>`
+                    : `<span class="text-xs font-semibold ${isLeave ? 'text-rose-100' : 'text-slate-400'}">${info.name}</span>`;
+
+                card.className = `cursor-pointer p-3 rounded-xl border-2 transition-all flex flex-col justify-between items-center select-none ${
+                    isLeave
+                    ? 'bg-rose-500 border-rose-600 text-white shadow-sm'
+                    : (info.isSaturday
+                        ? 'bg-amber-50/80 border-amber-300 text-slate-800 hover:border-amber-400'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:border-indigo-300')
+                }`;
+
+                card.innerHTML = `
+                    <div class="w-full flex justify-between items-center">
+                        ${satBadge}
+                        <span class="text-xs font-bold ${isLeave ? 'text-white' : 'text-slate-500'}">Ngày ${day}</span>
+                    </div>
+                    <span class="text-xs sm:text-sm font-bold my-1.5">${isLeave ? 'Nghỉ' : 'Làm Việc'}</span>
+                    <i class="fa-solid ${isLeave ? 'fa-circle-xmark text-rose-100' : (info.isSaturday ? 'fa-star text-amber-500' : 'fa-briefcase text-slate-400')} text-xs"></i>
+                `;
+                grid.appendChild(card);
+            }
+
+            document.getElementById('statTotal').textContent = daysInMonth;
+            document.getElementById('statWork').textContent = daysInMonth - currentSingleSchedule.length;
+            document.getElementById('statLeave').textContent = currentSingleSchedule.length;
+
+            renderRuleValidationBanner(validateRules(daysInMonth, currentSingleSchedule));
+        }
+
+        function toggleDayStatus(day) {
+            const idx = currentSingleSchedule.indexOf(day);
+            if (idx === -1) currentSingleSchedule.push(day);
+            else currentSingleSchedule.splice(idx, 1);
+            renderCalendarGrid();
+        }
+
+        function renderRuleValidationBanner(validation) {
+            const banner = document.getElementById('ruleValidationBox');
+            if (validation.isValid) {
+                banner.className = 'p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-900 flex items-center space-x-3';
+                banner.innerHTML = `
+                    <i class="fa-solid fa-circle-check text-2xl text-emerald-600"></i>
+                    <div>
+                        <h4 class="font-bold text-sm">Lịch Nghỉ Hợp Lệ!</h4>
+                        <p class="text-xs text-emerald-700 mt-0.5">Kế hoạch làm việc và nghỉ phép tuân thủ đầy đủ quy định của BPVN - LTB - ĐAI.</p>
+                    </div>
+                `;
+            } else {
+                banner.className = 'p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-900 space-y-2';
+                let errHtml = `<div class="flex items-center space-x-2 font-bold text-sm text-rose-700">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-600 text-lg"></i>
+                    <span>Cảnh Báo Vi Phạm Quy Định (${validation.errors.length} Lỗi)</span>
+                </div><ul class="list-disc list-inside text-xs space-y-1 text-rose-800 font-medium pl-2">`;
+                validation.errors.forEach(err => { errHtml += `<li>${err}</li>`; });
+                errHtml += `</ul>`;
+                banner.innerHTML = errHtml;
+            }
+        }
+
+        function autoSuggestValidSchedule() {
+            const month = parseInt(document.getElementById('schedMonthSelect').value) || 12;
+            const year = parseInt(document.getElementById('schedYearSelect').value) || 2026;
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            let sat1 = 7;
+            for (let d = 1; d <= 7; d++) {
+                if (getDayOfWeekInfo(year, month, d).isSaturday) {
+                    sat1 = d;
+                    break;
+                }
+            }
+            const sat2 = sat1 + 14;
+            currentSingleSchedule = sat2 <= daysInMonth ? [sat1, sat2] : [sat1];
+            renderCalendarGrid();
+            showToast('Đã áp dụng lịch nghỉ mẫu hợp lệ!', 'success');
+        }
+
+        function saveSchedule() {
+            const empId = document.getElementById('schedEmpSelect').value;
+            const month = parseInt(document.getElementById('schedMonthSelect').value) || 12;
+            const year = parseInt(document.getElementById('schedYearSelect').value) || 2026;
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            if (!empId) {
+                showToast('Vui lòng chọn nhân viên!', 'error');
+                return;
+            }
+
+            const validation = validateRules(daysInMonth, currentSingleSchedule);
+            if (!validation.isValid) {
+                showToast('Lịch chưa hợp lệ! Vui lòng sửa lại các lỗi vi phạm.', 'error');
+                return;
+            }
+
+            const key = `${empId}_${year}_${month}`;
+            leaveSchedules[key] = [...currentSingleSchedule];
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const attKey = `${empId}_${year}_${month}_${d}`;
+                if (currentSingleSchedule.includes(d)) {
+                    attendanceRecords[attKey] = 'OFF';
+                } else if (attendanceRecords[attKey] === 'OFF') {
+                    attendanceRecords[attKey] = isHolidayDate(year, month, d) ? 'HOLIDAY' : 'DAY';
+                }
+            }
+
+            saveState();
+            showToast('Lưu lịch nghỉ & đồng bộ Cloud thành công!', 'success');
+        }
+
+        // ==========================================
+        // TAB 4: ATTENDANCE (GIỜ ĐẾN & GIỜ VỀ)
+        // ==========================================
+        function parseTimeToMinutes(hhmm) {
+            if (!hhmm || !hhmm.includes(':')) return null;
+            const [h, m] = hhmm.split(':').map(n => parseInt(n, 10));
+            if (Number.isNaN(h) || Number.isNaN(m)) return null;
+            return h * 60 + m;
+        }
+
+        function computeShiftFromTimes(inStr, outStr) {
+            const inMin = parseTimeToMinutes(inStr);
+            const outMin = parseTimeToMinutes(outStr);
+            if (inMin === null || outMin === null) return null;
+
+            let diffMin = outMin - inMin;
+            if (diffMin <= 0) diffMin += 24 * 60; // Qua đêm (VD 19:00 -> 07:00 = 12h)
+
+            const hours = Math.round((diffMin / 60) * 100) / 100;
+            const inHour = Math.floor(inMin / 60);
+            const status = (inHour >= 18 || inHour < 5) ? 'NIGHT' : 'DAY';
+            return { hours, status, label: status === 'NIGHT' ? 'Ca Đêm' : 'Ca Ngày' };
+        }
+
+        function onClockTimeChange() {
+            const inStr = document.getElementById('attClockIn')?.value || '';
+            const outStr = document.getElementById('attClockOut')?.value || '';
+            const badge = document.getElementById('attCalcDurationBadge');
+            if (!badge) return;
+
+            const info = computeShiftFromTimes(inStr, outStr);
+            if (!info) {
+                badge.textContent = '--';
+                return;
+            }
+            badge.textContent = `${info.hours}h (${info.label})`;
+        }
+
+        function setPresetTimes(inStr, outStr) {
+            document.getElementById('attClockIn').value = inStr;
+            document.getElementById('attClockOut').value = outStr;
+            onClockTimeChange();
+        }
+
+        function applyTimeAttendance() {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const day = parseInt(document.getElementById('attBatchDay').value) || 1;
+            const inStr = document.getElementById('attClockIn').value;
+            const outStr = document.getElementById('attClockOut').value;
+
+            if (isFutureDate(year, month, day)) {
+                showToast(`Không thể chấm công cho ngày tương lai (${day}/${month}/${year})!`, 'error');
+                return;
+            }
+            if (selectedAttendanceEmpIds.size === 0) {
+                showToast('Vui lòng chọn ít nhất 1 nhân viên bằng checkbox trước!', 'error');
+                return;
+            }
+
+            const computed = computeShiftFromTimes(inStr, outStr);
+            if (!computed) {
+                showToast('Vui lòng nhập hợp lệ cả Giờ Đến và Giờ Về!', 'error');
+                return;
+            }
+
+            const finalStatus = isHolidayDate(year, month, day) ? 'HOLIDAY' : computed.status;
+
+            selectedAttendanceEmpIds.forEach(empId => {
+                const attKey = `${empId}_${year}_${month}_${day}`;
+                attendanceRecords[attKey] = finalStatus;
+                attendanceTimes[attKey] = {
+                    in: inStr,
+                    out: outStr,
+                    hours: computed.hours
+                };
+
+                const schedKey = `${empId}_${year}_${month}`;
+                const leaves = new Set(leaveSchedules[schedKey] || []);
+                leaves.delete(day);
+                leaveSchedules[schedKey] = Array.from(leaves).sort((a, b) => a - b);
+            });
+
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã lưu Giờ Đến ${inStr} - Giờ Về ${outStr} (${computed.hours}h) Ngày ${day}/${month} cho ${selectedAttendanceEmpIds.size} NV!`, 'success');
+        }
+
+        function getAttendanceStatusForDay(emp, year, month, day) {
+            if (isFutureDate(year, month, day)) return null;
+            const attKey = `${emp.id}_${year}_${month}_${day}`;
+            return attendanceRecords[attKey] || null;
+        }
+
+        function populateAttendanceDaySelectors(daysInMonth) {
+            const batchDaySelect = document.getElementById('attBatchDay');
+            const holidayDaySelect = document.getElementById('attHolidayDaySelect');
+            if (!batchDaySelect || !holidayDaySelect) return;
+
+            const prevBatchDay = parseInt(batchDaySelect.value) || 1;
+            const prevHolidayDay = parseInt(holidayDaySelect.value) || 1;
+
+            batchDaySelect.innerHTML = '';
+            holidayDaySelect.innerHTML = '';
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const opt1 = document.createElement('option');
+                opt1.value = d;
+                opt1.textContent = `Ngày ${d}`;
+                if (d === Math.min(prevBatchDay, daysInMonth)) opt1.selected = true;
+                batchDaySelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = d;
+                opt2.textContent = `Ngày ${d}`;
+                if (d === Math.min(prevHolidayDay, daysInMonth)) opt2.selected = true;
+                holidayDaySelect.appendChild(opt2);
+            }
+        }
+
+        function renderHolidaysBar(month, year) {
+            const bar = document.getElementById('attHolidaysBar');
+            if (!bar) return;
+
+            const prefix = `${year}-${month}-`;
+            const monthHolidays = Object.entries(customHolidays)
+                .filter(([k]) => k.startsWith(prefix))
+                .map(([k, name]) => ({ day: parseInt(k.split('-')[2], 10), name }))
+                .sort((a, b) => a.day - b.day);
+
+            if (monthHolidays.length === 0) {
+                bar.innerHTML = `<span class="text-slate-400 italic">Chưa có ngày Lễ/Tết nào được thiết lập trong Tháng ${month}/${year}.</span>`;
+                return;
+            }
+
+            let html = `<span class="font-semibold text-amber-900">Lễ Tháng ${month}/${year}:</span>`;
+            monthHolidays.forEach(h => {
+                html += `
+                    <span class="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-semibold">
+                        <span>Ngày ${h.day}: ${h.name}</span>
+                        <button onclick="checkAdminAction(() => removeHolidayDate(${year}, ${month}, ${h.day}))" title="Xóa ngày lễ" class="text-amber-700 hover:text-rose-600 font-bold">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </span>
+                `;
+            });
+            bar.innerHTML = html;
+        }
+
+        function addHolidayDate() {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const day = parseInt(document.getElementById('attHolidayDaySelect').value) || 1;
+            const nameInput = document.getElementById('attHolidayNameInput');
+            const name = nameInput.value.trim() || `Ngày Lễ Tháng ${month}`;
+
+            customHolidays[`${year}-${month}-${day}`] = name;
+            nameInput.value = '';
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã thêm ngày lễ Ngày ${day}/${month}/${year} (${name})`, 'success');
+        }
+
+        function removeHolidayDate(year, month, day) {
+            delete customHolidays[`${year}-${month}-${day}`];
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã xóa ngày lễ Ngày ${day}/${month}/${year}`, 'info');
+        }
+
+        function renderAttendanceTab() {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const dept = document.getElementById('attDept').value;
+            const shift = document.getElementById('attShift').value;
+            const search = document.getElementById('attSearch').value.toLowerCase().trim();
+            const baseHoursPerShift = parseFloat(document.getElementById('attBaseHoursPerShift').value) || 8;
+            const overtimePerShift = parseFloat(document.getElementById('attOvertimePerShift').value) || 0;
+
+            const daysInMonth = new Date(year, month, 0).getDate();
+            populateAttendanceDaySelectors(daysInMonth);
+            renderHolidaysBar(month, year);
+
+            let filteredEmps = employees.filter(e => {
+                const matchDept = !dept || e.dept === dept;
+                const matchShift = !shift || e.shift === shift;
+                const matchSearch = !search || e.name.toLowerCase().includes(search) || e.code.toLowerCase().includes(search);
+                return matchDept && matchShift && matchSearch;
+            });
+            filteredEmps = getSortedEmployees(filteredEmps);
+
+            const thead = document.getElementById('attHead');
+            const tbody = document.getElementById('attBody');
+            const tfoot = document.getElementById('attFoot');
+            const empty = document.getElementById('attEmpty');
+            const breakdownCards = document.getElementById('attHourBreakdownCards');
+
+            updateSelectedCountDisplay(filteredEmps);
+
+            if (filteredEmps.length === 0) {
+                thead.innerHTML = '';
+                tbody.innerHTML = '';
+                tfoot.innerHTML = '';
+                if (breakdownCards) breakdownCards.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            const dayInfos = [];
+            for (let d = 1; d <= daysInMonth; d++) dayInfos[d] = getDayOfWeekInfo(year, month, d);
+
+            const allVisibleSelected = filteredEmps.every(e => selectedAttendanceEmpIds.has(e.id));
+
+            let headHtml = `<tr>
+                <th class="py-2 px-1 w-8 bg-slate-100">
+                    <input type="checkbox" ${allVisibleSelected ? 'checked' : ''} onchange="toggleSelectAllAttendance(this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                </th>
+                <th class="py-2 px-1 text-left bg-slate-100">Mã NV</th>
+                <th class="py-2 px-1 text-left bg-slate-100">Họ và Tên</th>
+                <th class="py-2 px-0.5 bg-sky-50 text-sky-950 border-x border-slate-200">Giờ Ngày</th>
+                <th class="py-2 px-0.5 bg-indigo-50 text-indigo-950 border-r border-slate-200">Giờ Đêm</th>
+                <th class="py-2 px-0.5 bg-emerald-50 text-emerald-950 border-r border-slate-200">Giờ T.Ca</th>
+                <th class="py-2 px-0.5 bg-amber-50 text-amber-950 border-r border-slate-200">Giờ Lễ</th>
+                <th class="py-2 px-0.5 bg-purple-50 text-purple-950 border-r border-slate-200">Tổng Giờ</th>
+                <th class="py-2 px-0.5 bg-rose-50 text-rose-900 border-r border-slate-200">Nghỉ</th>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                const info = dayInfos[d];
+                const holidayName = getHolidayName(year, month, d);
+                let bgClass = "bg-slate-100 text-slate-700";
+                if (holidayName) bgClass = "bg-amber-400 text-slate-950 font-extrabold border-x border-amber-500";
+                else if (info.isSaturday) bgClass = "bg-amber-200 text-amber-900 font-bold border-x border-amber-300";
+                else if (info.isSunday) bgClass = "bg-slate-200 text-slate-800 font-medium";
+
+                headHtml += `
+                    <th class="py-1 px-0.5 border-r border-slate-200/80 min-w-[34px] ${bgClass}" title="${holidayName ? holidayName + ' - ' : ''}Ngày ${d}/${month}/${year}">
+                        <span class="block text-[8px] uppercase">${holidayName ? 'LỄ' : info.name}</span>
+                        <span class="text-[9px] sm:text-xs font-bold">${d}</span>
+                    </th>
+                `;
+            }
+            headHtml += `</tr>`;
+            thead.innerHTML = headHtml;
+
+            let sumDayHours = 0, sumNightHours = 0, sumOvertimeHours = 0, sumHolidayHours = 0, sumTotalHours = 0, sumOffDays = 0;
+            const dailyWorkingCounts = new Array(daysInMonth + 1).fill(0);
+
+            tbody.innerHTML = '';
+            filteredEmps.forEach(emp => {
+                let cDay = 0, cNight = 0, cHoliday = 0, cOff = 0;
+                let customDayH = 0, customNightH = 0, customHolidayH = 0, customOtH = 0;
+                const isChecked = selectedAttendanceEmpIds.has(emp.id);
+
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-50 transition ${isChecked ? 'bg-indigo-50/40' : ''}`;
+
+                const dayCells = [];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    const status = getAttendanceStatusForDay(emp, year, month, d);
+                    const info = dayInfos[d];
+                    const isTodayCol = isTodayDate(year, month, d);
+                    const futureCol = isFutureDate(year, month, d);
+                    const holidayName = getHolidayName(year, month, d);
+                    const attKey = `${emp.id}_${year}_${month}_${d}`;
+                    const timeRec = (!futureCol && status && status !== 'OFF') ? attendanceTimes[attKey] : null;
+
+                    let badgeHtml = '';
+                    let subTimeHtml = '';
+
+                    if (status === 'DAY') {
+                        cDay++;
+                        dailyWorkingCounts[d]++;
+                        if (timeRec && typeof timeRec.hours === 'number') {
+                            const hBase = Math.min(timeRec.hours, baseHoursPerShift);
+                            const hOt = Math.max(0, Math.round((timeRec.hours - baseHoursPerShift) * 100) / 100);
+                            customDayH += hBase;
+                            customOtH += hOt;
+                        } else {
+                            customDayH += baseHoursPerShift;
+                            customOtH += overtimePerShift;
+                        }
+                        badgeHtml = `<span class="block w-full py-0.5 bg-sky-600 text-white font-bold rounded text-[8px] sm:text-[9px]">N</span>`;
+                    } else if (status === 'NIGHT') {
+                        cNight++;
+                        dailyWorkingCounts[d]++;
+                        if (timeRec && typeof timeRec.hours === 'number') {
+                            const hBase = Math.min(timeRec.hours, baseHoursPerShift);
+                            const hOt = Math.max(0, Math.round((timeRec.hours - baseHoursPerShift) * 100) / 100);
+                            customNightH += hBase;
+                            customOtH += hOt;
+                        } else {
+                            customNightH += baseHoursPerShift;
+                            customOtH += overtimePerShift;
+                        }
+                        badgeHtml = `<span class="block w-full py-0.5 bg-indigo-900 text-white font-bold rounded text-[8px] sm:text-[9px]">Đ</span>`;
+                    } else if (status === 'HOLIDAY') {
+                        cHoliday++;
+                        dailyWorkingCounts[d]++;
+                        if (timeRec && typeof timeRec.hours === 'number') {
+                            const hBase = Math.min(timeRec.hours, baseHoursPerShift);
+                            const hOt = Math.max(0, Math.round((timeRec.hours - baseHoursPerShift) * 100) / 100);
+                            customHolidayH += hBase;
+                            customOtH += hOt;
+                        } else {
+                            customHolidayH += baseHoursPerShift;
+                            customOtH += overtimePerShift;
+                        }
+                        badgeHtml = `<span class="block w-full py-0.5 bg-amber-500 text-white font-bold rounded text-[8px] sm:text-[9px]">Lễ</span>`;
+                    } else if (status === 'OFF') {
+                        cOff++;
+                        badgeHtml = `<span class="block w-full py-0.5 bg-rose-500 text-white font-bold rounded text-[8px] sm:text-[9px]">Nghỉ</span>`;
+                    } else {
+                        badgeHtml = `<span class="block w-full py-0.5 text-slate-400 font-bold rounded text-[9px]">—</span>`;
+                    }
+
+                    if (timeRec && timeRec.in && timeRec.out) {
+                        subTimeHtml = `<span class="block text-[7px] leading-tight font-semibold text-slate-600 mt-0.5">${timeRec.in}-${timeRec.out}</span>`;
+                    }
+
+                    let cellBg = '';
+                    if (isTodayCol) cellBg = 'bg-indigo-50/90 border-x border-indigo-300';
+                    else if (holidayName) cellBg = 'bg-amber-50/90';
+                    else if (info.isSaturday) cellBg = 'bg-amber-50/50';
+                    else if (info.isSunday) cellBg = 'bg-slate-50/70';
+
+                    const timeTitle = timeRec ? ` | Giờ: ${timeRec.in} → ${timeRec.out} (${timeRec.hours}h)` : '';
+                    const clickHandler = futureCol
+                        ? `showToast('Chưa đến ngày ${d}/${month}/${year}, chưa thể chấm công!', 'info')`
+                        : `checkAdminAction(() => cycleAttendanceCell('${emp.id}', ${year}, ${month}, ${d}))`;
+
+                    dayCells.push(`
+                        <td title="${emp.name} - Ngày ${d}/${month}${timeTitle}" onclick="${clickHandler}" class="py-1 px-0.5 border-r border-slate-200/60 ${futureCol ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'} select-none ${cellBg}">
+                            ${badgeHtml}
+                            ${subTimeHtml}
+                        </td>
+                    `);
+                }
+
+                const empDayHours = Math.round(customDayH * 10) / 10;
+                const empNightHours = Math.round(customNightH * 10) / 10;
+                const empHolidayHours = Math.round(customHolidayH * 10) / 10;
+                const empOvertimeHours = Math.round(customOtH * 10) / 10;
+                const empTotalHours = Math.round((empDayHours + empNightHours + empHolidayHours + empOvertimeHours) * 10) / 10;
+
+                sumDayHours += empDayHours;
+                sumNightHours += empNightHours;
+                sumOvertimeHours += empOvertimeHours;
+                sumHolidayHours += empHolidayHours;
+                sumTotalHours += empTotalHours;
+                sumOffDays += cOff;
+
+                tr.innerHTML = `
+                    <td class="py-1.5 px-1 text-center">
+                        <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSingleAttendanceSelection('${emp.id}', this.checked)" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+                    </td>
+                    <td class="py-1.5 px-1 text-left font-bold text-slate-700 truncate max-w-[68px]" title="${emp.code}">${emp.code}</td>
+                    <td class="py-1.5 px-1 text-left font-medium text-slate-900 truncate max-w-[110px]" title="${emp.name}">${emp.name}</td>
+                    <td class="py-1.5 px-0.5 font-bold bg-sky-50/60 text-sky-900 border-x border-slate-200">${empDayHours}h</td>
+                    <td class="py-1.5 px-0.5 font-bold bg-indigo-50/60 text-indigo-950 border-r border-slate-200">${empNightHours}h</td>
+                    <td class="py-1.5 px-0.5 font-semibold bg-emerald-50/60 text-emerald-800 border-r border-slate-200">${empOvertimeHours}h</td>
+                    <td class="py-1.5 px-0.5 font-bold bg-amber-50/60 text-amber-800 border-r border-slate-200">${empHolidayHours}h</td>
+                    <td class="py-1.5 px-0.5 font-extrabold bg-purple-50/80 text-purple-950 border-r border-slate-200">${empTotalHours}h</td>
+                    <td class="py-1.5 px-0.5 font-bold bg-rose-50/60 text-rose-700 border-r border-slate-200">${cOff}</td>
+                    ${dayCells.join('')}
+                `;
+                tbody.appendChild(tr);
+            });
+
+            sumDayHours = Math.round(sumDayHours * 10) / 10;
+            sumNightHours = Math.round(sumNightHours * 10) / 10;
+            sumOvertimeHours = Math.round(sumOvertimeHours * 10) / 10;
+            sumHolidayHours = Math.round(sumHolidayHours * 10) / 10;
+            sumTotalHours = Math.round(sumTotalHours * 10) / 10;
+
+            if (breakdownCards) {
+                breakdownCards.innerHTML = `
+                    <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200">
+                        <span class="block text-[10px] font-bold uppercase text-sky-700">Giờ Ngày (07-19h)</span>
+                        <span class="text-base font-extrabold text-sky-950">${sumDayHours}h</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                        <span class="block text-[10px] font-bold uppercase text-indigo-700">Giờ Đêm (19-07h +30%)</span>
+                        <span class="text-base font-extrabold text-indigo-950">${sumNightHours}h</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <span class="block text-[10px] font-bold uppercase text-emerald-700">Giờ Tăng Ca</span>
+                        <span class="text-base font-extrabold text-emerald-950">${sumOvertimeHours}h</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                        <span class="block text-[10px] font-bold uppercase text-amber-800">Giờ Lễ (300%)</span>
+                        <span class="text-base font-extrabold text-amber-950">${sumHolidayHours}h</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                        <span class="block text-[10px] font-bold uppercase text-purple-800">Tổng Giờ Làm</span>
+                        <span class="text-base font-extrabold text-purple-950">${sumTotalHours}h</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200">
+                        <span class="block text-[10px] font-bold uppercase text-rose-700">Tổng Ngày Nghỉ</span>
+                        <span class="text-base font-extrabold text-rose-900">${sumOffDays} ngày</span>
+                    </div>
+                `;
+            }
+
+            let footHtml = `<tr>
+                <td colspan="3" class="py-2 px-2 text-right font-bold text-slate-700">Tổng Các Loại Giờ:</td>
+                <td class="py-2 px-0.5 bg-sky-100 text-sky-950 font-bold border-x border-slate-200">${sumDayHours}h</td>
+                <td class="py-2 px-0.5 bg-indigo-100 text-indigo-950 font-bold border-r border-slate-200">${sumNightHours}h</td>
+                <td class="py-2 px-0.5 bg-emerald-100 text-emerald-950 font-bold border-r border-slate-200">${sumOvertimeHours}h</td>
+                <td class="py-2 px-0.5 bg-amber-100 text-amber-950 font-bold border-r border-slate-200">${sumHolidayHours}h</td>
+                <td class="py-2 px-0.5 bg-purple-100 text-purple-950 font-extrabold border-r border-slate-200">${sumTotalHours}h</td>
+                <td class="py-2 px-0.5 bg-rose-100 text-rose-900 font-bold border-r border-slate-200">${sumOffDays}</td>`;
+
+            for (let d = 1; d <= daysInMonth; d++) {
+                footHtml += `<td class="py-1.5 px-0.5 border-r border-slate-200/80 text-slate-700 font-bold text-[9px] sm:text-xs">${dailyWorkingCounts[d]}</td>`;
+            }
+            footHtml += `</tr>`;
+            tfoot.innerHTML = footHtml;
+        }
+
+        function cycleAttendanceCell(empId, year, month, day) {
+            if (isFutureDate(year, month, day)) {
+                showToast(`Chưa đến ngày ${day}/${month}/${year}, chưa thể chấm công!`, 'info');
+                return;
+            }
+            const emp = employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            const order = [null, 'DAY', 'NIGHT', 'OFF', 'HOLIDAY'];
+            const current = getAttendanceStatusForDay(emp, year, month, day);
+            const nextStatus = order[(order.indexOf(current) + 1) % order.length];
+
+            const attKey = `${empId}_${year}_${month}_${day}`;
+            if (nextStatus === null) {
+                delete attendanceRecords[attKey];
+                delete attendanceTimes[attKey];
+            } else {
+                attendanceRecords[attKey] = nextStatus;
+                if (nextStatus === 'OFF') {
+                    delete attendanceTimes[attKey];
+                } else if (!attendanceTimes[attKey]) {
+                    const inStr = document.getElementById('attClockIn')?.value || '07:00';
+                    const outStr = document.getElementById('attClockOut')?.value || '19:00';
+                    const comp = computeShiftFromTimes(inStr, outStr);
+                    attendanceTimes[attKey] = { in: inStr, out: outStr, hours: comp ? comp.hours : 12 };
+                }
+            }
+
+            const schedKey = `${empId}_${year}_${month}`;
+            const leaves = new Set(leaveSchedules[schedKey] || []);
+            if (nextStatus === 'OFF') leaves.add(day);
+            else leaves.delete(day);
+            leaveSchedules[schedKey] = Array.from(leaves).sort((a, b) => a - b);
+
+            saveState();
+            renderAttendanceTab();
+        }
+
+        function toggleSingleAttendanceSelection(empId, checked) {
+            if (checked) selectedAttendanceEmpIds.add(empId);
+            else selectedAttendanceEmpIds.delete(empId);
+            renderAttendanceTab();
+        }
+
+        function toggleSelectAllAttendance(checked) {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const dept = document.getElementById('attDept').value;
+            const shift = document.getElementById('attShift').value;
+            const search = document.getElementById('attSearch').value.toLowerCase().trim();
+
+            const visibleEmps = employees.filter(e => {
+                const matchDept = !dept || e.dept === dept;
+                const matchShift = !shift || e.shift === shift;
+                const matchSearch = !search || e.name.toLowerCase().includes(search) || e.code.toLowerCase().includes(search);
+                return matchDept && matchShift && matchSearch;
+            });
+
+            visibleEmps.forEach(e => {
+                if (checked) selectedAttendanceEmpIds.add(e.id);
+                else selectedAttendanceEmpIds.delete(e.id);
+            });
+            renderAttendanceTab();
+        }
+
+        function updateSelectedCountDisplay(visibleEmps) {
+            const el = document.getElementById('attSelectedCount');
+            if (!el) return;
+            el.textContent = visibleEmps ? visibleEmps.filter(e => selectedAttendanceEmpIds.has(e.id)).length : selectedAttendanceEmpIds.size;
+        }
+
+        function applyBatchAttendance(status) {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const day = parseInt(document.getElementById('attBatchDay').value) || 1;
+            const inStr = document.getElementById('attClockIn')?.value || (status === 'NIGHT' ? '19:00' : '07:00');
+            const outStr = document.getElementById('attClockOut')?.value || (status === 'NIGHT' ? '07:00' : '19:00');
+            const comp = computeShiftFromTimes(inStr, outStr);
+
+            if (isFutureDate(year, month, day)) {
+                showToast(`Không thể chấm công cho ngày tương lai (${day}/${month}/${year})!`, 'error');
+                return;
+            }
+            if (selectedAttendanceEmpIds.size === 0) {
+                showToast('Vui lòng chọn ít nhất 1 nhân viên bằng checkbox trước!', 'error');
+                return;
+            }
+
+            selectedAttendanceEmpIds.forEach(empId => {
+                const attKey = `${empId}_${year}_${month}_${day}`;
+                attendanceRecords[attKey] = status;
+                if (status === 'OFF') {
+                    delete attendanceTimes[attKey];
+                } else {
+                    attendanceTimes[attKey] = { in: inStr, out: outStr, hours: comp ? comp.hours : 12 };
+                }
+
+                const schedKey = `${empId}_${year}_${month}`;
+                const leaves = new Set(leaveSchedules[schedKey] || []);
+                if (status === 'OFF') leaves.add(day);
+                else leaves.delete(day);
+                leaveSchedules[schedKey] = Array.from(leaves).sort((a, b) => a - b);
+            });
+
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã cập nhật & đồng bộ Cloud Ngày ${day}/${month}/${year} cho ${selectedAttendanceEmpIds.size} NV!`, 'success');
+        }
+
+        function clearAttendanceForBatchDay() {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const day = parseInt(document.getElementById('attBatchDay').value) || 1;
+
+            if (selectedAttendanceEmpIds.size === 0) {
+                showToast('Vui lòng chọn ít nhất 1 nhân viên bằng checkbox trước!', 'error');
+                return;
+            }
+
+            selectedAttendanceEmpIds.forEach(empId => {
+                const attKey = `${empId}_${year}_${month}_${day}`;
+                delete attendanceRecords[attKey];
+                delete attendanceTimes[attKey];
+                const schedKey = `${empId}_${year}_${month}`;
+                const leaves = new Set(leaveSchedules[schedKey] || []);
+                leaves.delete(day);
+                leaveSchedules[schedKey] = Array.from(leaves).sort((a, b) => a - b);
+            });
+
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã xóa chấm công Ngày ${day}/${month}/${year}!`, 'info');
+        }
+
+        function syncLeaveToAttendance() {
+            const month = parseInt(document.getElementById('attMonth').value) || 12;
+            const year = parseInt(document.getElementById('attYear').value) || 2026;
+            const daysInMonth = new Date(year, month, 0).getDate();
+
+            employees.forEach(emp => {
+                const leaves = leaveSchedules[`${emp.id}_${year}_${month}`] || [];
+                for (let d = 1; d <= daysInMonth; d++) {
+                    if (isFutureDate(year, month, d)) continue;
+                    const attKey = `${emp.id}_${year}_${month}_${d}`;
+                    if (leaves.includes(d)) {
+                        attendanceRecords[attKey] = 'OFF';
+                        delete attendanceTimes[attKey];
+                    } else if (attendanceRecords[attKey] === 'OFF') {
+                        delete attendanceRecords[attKey];
+                    }
+                }
+            });
+
+            saveState();
+            renderAttendanceTab();
+            showToast(`Đã đồng bộ ngày Nghỉ từ Lịch Nghỉ cho Tháng ${month}/${year}!`, 'success');
+        }
+    </script>
+</body>
+</html>
